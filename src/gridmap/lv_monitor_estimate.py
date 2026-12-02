@@ -35,11 +35,16 @@ EVIDENCE: dict[str, dict] = {
     "UKPN": {
         "points": [{"pct": 14, "date": "2024-03-31", "what": "monitoring at 14% of secondary substations",
                     "source": "UKPN DSO Performance Panel Report 2023/24",
-                    "url": "https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2024/04/UK-Power-Networks-DSO-Performance-Panel-Report-2023-24-FINAL.pdf"}],
+                    "url": "https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2024/04/UK-Power-Networks-DSO-Performance-Panel-Report-2023-24-FINAL.pdf"},
+                   {"n": 9688, "date": "2026-03-31", "what": "9,688 transformers with utilisation from monitoring equipment",
+                    "source": "UKPN DSO Performance Panel Report 2025/26",
+                    "url": "https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2026/04/UKPN-DSO-Panel-Report-2025-26-FINAL.pdf"}],
         "plan": {"kind": "adds", "n": 5000, "start": "2023-04-01", "end": "2028-03-31",
                  "what": "install 5,000 LV monitors during ED2", "source": "UKPN Annual Review 2024",
                  "url": "https://annualreview2024.ukpowernetworks.co.uk/operational-performance/network-reliability"},
         "notes": ["UKPN publishes no list of monitored LV substations.",
+                  ("UKPN's figure was 15,124 a year earlier. Ofgem's 2025/26 DSO report credits UKPN with 11,768 "
+                  "active LV monitors, the same number SPEN states. We use UKPN's own latest figure."),
                   ("The 14% may already include some of the 5,000 ED2 monitors. Only the part of the plan after "
                   "March 2024 is added, to avoid counting twice.")],
     },
@@ -74,22 +79,25 @@ EVIDENCE: dict[str, dict] = {
         "plan": {"kind": "total", "n": 10000, "end": "2028-03-31", "what": "10,000 LV monitors by the end of ED2",
                  "source": "Northern Powergrid business plan 2023-28",
                  "url": "https://www.northernpowergrid.com/sites/default/files/2025-03/NPg_Our_business_plan_for_2023_28.pdf"},
-        "notes": [("The same report also says 5,390 monitors. That is likely devices, with more than one at some "
-                  "substations. We use the substation count.")],
+        "notes": [("The same report also says 5,390 monitors (Mar 2025) and \"just under 6,000\". Those are likely "
+                  "devices, with more than one at some substations. We use the substation count.")],
     },
     "ENW": {
-        "points": [{"pct": 25, "date": "2025-03-31", "what": "LV monitoring at 25% of secondary substations",
-                    "source": "ENW DSO Performance Panel Submission 2024/25",
-                    "url": "https://www.enwl.co.uk/globalassets/future-energy/dso/dso-performance-panel-submission/dso-performance-panel-submission-2024-25.pdf"}],
-        "notes": ["ENW states an aim of full LV visibility but no number or date, so no plan is projected.",
-                  ("A staff post mentions over 6,000 PreSense devices. Not used: it is undated and not an official "
-                  "figure.")],
+        "points": [{"n": 6386, "date": "2026-03-31", "what": "6,386 LV substations physically monitored (20% of 33,139)",
+                    "source": "SP ENW DSO Performance Panel Submission 2025/26",
+                    "url": "https://www.enwl.co.uk/globalassets/future-energy/dso/dso-performance-panel-submission/sp--enw-dso-performance-panel-submission-2025-26.pdf"}],
+        "plan": {"kind": "total", "n": 11599, "end": "2028-03-31",
+                 "what": "monitoring at 35% of 33,139 LV substations by the end of ED2 (11,599)",
+                 "source": "ENW DSO Performance Panel Submission 2024/25",
+                 "url": "https://www.enwl.co.uk/globalassets/future-energy/dso/dso-performance-panel-submission/dso-performance-panel-submission-2024-25.pdf"},
+        "notes": ["ENW also counts 26,753 substations as virtually monitored (smart meters). Not counted here."],
     },
     "NGED": {
-        "points": [],
-        "notes": ["No installed count or ED2 monitor target found in NGED's public documents.",
-                  ("Only the substations in NGED's published LV load monitor data are counted. The real number is "
-                  "likely much higher.")],
+        "points": [{"n": 8571, "date": "2026-03-31", "what": "8,571 monitors installed at LV substations",
+                    "source": "NGED DSO Performance Panel Report 2025/26",
+                    "url": "https://dso.nationalgrid.co.uk/downloads/15145/ng-dso-performance-panel-report-2025-26.pdf"}],
+        "notes": ["No numbered ED2 monitor target found in NGED's public documents.",
+                  "NGED's published LV monitor data covers far fewer substations than this count."],
     },
     "NIE": {
         "points": [{"n": 0, "date": "2025-04-01", "assumed": True,

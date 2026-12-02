@@ -6,6 +6,7 @@ the remaining words as context), postcodes in a dict (exact) plus a sorted compa
 from __future__ import annotations
 
 import re
+import threading
 from bisect import bisect_left
 from pathlib import Path
 
@@ -114,15 +115,18 @@ class Places:
 
 
 _cache: tuple[float, Places] | None = None
+_lock = threading.Lock()
 
 
 def get(path: Path) -> Places | None:
-    """Process-wide Places, loaded on first use and reloaded when the parquet changes; None if not built."""
+    """Process-wide Places, loaded on first use and reloaded when the parquet changes; None if not built.
+    Locked: concurrent first searches would each load the 58 MB parquet."""
     global _cache
     try:
         m = path.stat().st_mtime
     except OSError:
         return None
-    if _cache is None or _cache[0] != m:
-        _cache = (m, Places(path))
-    return _cache[1]
+    with _lock:
+        if _cache is None or _cache[0] != m:
+            _cache = (m, Places(path))
+        return _cache[1]

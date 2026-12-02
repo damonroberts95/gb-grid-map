@@ -186,6 +186,7 @@ class State:
         self.stop = threading.Event()
         self.bus = Bus()
         self.refreshing = False
+        self.generation = 0  # bumped after each refresh that fetched or loaded data
         self.stage = {"stage": "idle", "detail": ""}
         self.index: Index | None = None
         self.lv_mon: dict[str, tuple[str, str | None]] = {}  # LV uid -> (monitor source, NeRDA nrn)
@@ -248,6 +249,8 @@ class State:
             self.refreshing = False
             self.set_stage("idle", f"refresh failed: {type(e).__name__}")
             return
+        if res["loaded"] or res["fetched"]:
+            self.generation += 1  # invalidates memoised /api/stats etc.
         if res["loaded"] or self.index is None:
             self.rebuild_index()
         self.refreshing = False
@@ -313,6 +316,10 @@ def create_app(data_dir: Path | None = None, scheduler: bool | None = None) -> F
     )
     keys.install(app, st)
     updates.install(app, st)
+    from . import (
+        report,  # /api/report/*: cited facts, metrics, read-only SQL, markdown (server/report.py)
+    )
+    report.install(app, st)
 
     @app.exception_handler(duckdb.CatalogException)
     async def _no_data(request: Request, exc: duckdb.CatalogException):
@@ -407,7 +414,7 @@ def create_app(data_dir: Path | None = None, scheduler: bool | None = None) -> F
             mw = p["export_mw"] or 0
             by_status[p["status"] or "other"] = by_status.get(p["status"] or "other", 0) + mw
             by_tech[p["technology"] or "unknown"] = by_tech.get(p["technology"] or "unknown", 0) + mw
-        src_ids = {x for x in [site.get("capacity_source_id"), *[a["source_id"] for a in assets],
+        src_ids = {x for x in [*(site.get("capacity_source_id") or "").split(","), *[a["source_id"] for a in assets],
                                *[f.get("source_id") for f in faults], *[p["source_id"] for p in proj]] if x}
         sources = rows(cur, """SELECT source_id, operator, licence, attribution, as_of, fetched_at FROM (
                                  SELECT *, row_number() OVER (PARTITION BY source_id ORDER BY fetched_at DESC) rn
@@ -533,8 +540,9 @@ def create_app(data_dir: Path | None = None, scheduler: bool | None = None) -> F
     cache: dict[str, tuple] = {}
 
     def versioned(key: str, fn):
-        """Memoise fn() until the manifest version changes (i.e. after a data rebuild)."""
-        ver = build.read_manifest(st.public).get("version")
+        """Memoise fn() until the manifest version or the data generation changes. The generation also moves on
+        loads/fetches that change no map layer (freshness, capacity-only), which the manifest misses."""
+        ver = (build.read_manifest(st.public).get("version"), st.generation)
         hit = cache.get(key)
         if hit and hit[0] == ver:
             return hit[1]

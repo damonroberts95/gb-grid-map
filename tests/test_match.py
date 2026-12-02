@@ -174,3 +174,39 @@ def test_enw_names_sources_and_neso_gsp_and_colocated_bsp():
     assert names["100504"] == "Frederick Rd"
     assert "100009" not in names
     assert names["305951"] == "Rochdale"
+
+
+def test_enw_number_alias_picks_kind_and_keeps_group_order():
+    """ENW reuses one number for a BSP and a Primary; a GSP group '400240_400125' takes the first listed number."""
+    site = pl.DataFrame([_site("ENW:siddick", "ENW", "609311_609302", "BSP", 54.6, -3.5),
+                         _site("ENW:p609311", "ENW", "609311", "PRIMARY", 54.6, -3.5),
+                         _site("ENW:pen", "ENW", "Penwortham", "GSP", 53.7, -2.7),
+                         _site("ENW:hey", "ENW", "Heysham", "GSP", 54.0, -2.9)])
+    c = lambda sid, kind: {"site_id": sid, "kind": kind, "lat": 54.0, "lon": -3.0}
+    extra = {("ENW", "609311"): [c("ENW:p609311", "PRIMARY"), c("ENW:siddick", "BSP")],
+             ("ENW", "609302"): [c("ENW:siddick", "BSP")],
+             ("ENW", "400240"): [c("ENW:pen", "GSP")], ("ENW", "400125"): [c("ENW:hey", "GSP")]}
+    idx = NameIndex(site, extra)
+    assert idx.resolve("ENW", "609311_609302", ("BSP",)) == "ENW:siddick"
+    assert idx.resolve("ENW", "X (609311)", ("PRIMARY",)) == "ENW:p609311"
+    assert idx.resolve("ENW", "400240_400125", ("GSP",), (54.0, -2.9)) == "ENW:pen"  # first listed, not nearest
+
+
+def test_coordless_row_does_not_chain_far_namesakes():
+    a = pl.DataFrame([
+        _asset("S:1", "KNUTSFORD GT1", "BSP", 53.2977, -2.373, op="SPEN"),
+        _asset("S:2", "KNUTSFORD T1", "PRIMARY", 53.1947, -2.917, op="SPEN"),   # Chester namesake, 38 km
+        _asset("S:3", "KNUTSFORD GRID T2", "PRIMARY", None, None, op="SPEN"),
+        _asset("S:4", "Alpha T1", "PRIMARY", 52.0, 0.1, op="SPEN"),
+        _asset("S:5", "ALPHA", "PRIMARY", None, None, op="SPEN"),             # one place: joins
+    ])
+    _, m = cluster_sites(a)
+    sid = dict(m.iter_rows())
+    assert sid["S:1"] != sid["S:2"] and sid["S:3"] not in (sid["S:1"], sid["S:2"])
+    assert sid["S:4"] == sid["S:5"]
+
+
+def test_site_ids_do_not_depend_on_set_order():
+    rows = [_asset(f"U:{i}", n, "PRIMARY", 51.5, -0.1) for i, n in enumerate(["Imperium North", "Imperium South"])]
+    ids = {cluster_sites(pl.DataFrame(r))[0]["site_id"][0] for r in (rows, rows[::-1])}
+    assert ids == {"UKPN:imperium north"}

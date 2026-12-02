@@ -5,7 +5,7 @@ import { ago, day, fmt, h } from './dom'
 import { GLOSSARY, term } from './glossary'
 import { nerdaReadings } from './extras'
 import { C, setRoute } from './layers'
-import { state } from './state'
+import { onChange, state } from './state'
 import { KIND_SHAPE, shapeSvg } from './shapes'
 
 const KIND_NUM: Record<string, number> = { GSP: 1, BSP: 2, PRIMARY: 3 }
@@ -22,12 +22,23 @@ const drawer = h('aside', { class: 'panel drawer', 'aria-live': 'polite', hidden
 let ctl: AbortController | undefined
 let onClose: () => void = () => {}
 let openSite: (id: string) => void = () => {}
+let shown: { id: string; d: SiteDetail } | null = null  // site in the drawer, re-rendered on mode/threshold change
 
 export function initDetail(close: () => void, navigate: (siteId: string) => void) {
   onClose = close
   openSite = navigate
   document.body.append(drawer)
-  document.addEventListener('keydown', (e) => e.key === 'Escape' && hide())
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && !drawer.hidden && hide())
+  // verdicts and colours depend on mode + threshold: redraw the open site from the cached detail
+  let key = `${state.mode}|${state.thr}`
+  onChange((s) => {
+    if (`${s.mode}|${s.thr}` === key) return
+    key = `${s.mode}|${s.thr}`
+    if (shown && !drawer.hidden && ctl) {
+      render(shown.d)
+      void loadRoute(`site=${encodeURIComponent(shown.id)}`, ctl.signal)
+    }
+  })
 }
 
 export function hide() {
@@ -125,12 +136,11 @@ function verdict(mode: 'gen' | 'dem', v: number | null, unit: string): HTMLEleme
 
 function render(d: SiteDetail) {
   const s = d.site
-  // headline figures: first asset carrying each value
+  // headline figures: the site's own (match.py site_capacity), the same numbers the map colours by
   const caps = d.assets.map((a) => a.capacity).filter(Boolean) as Row[]
-  const first = (k: string) => caps.map((c) => num(c, k)).find((v) => v !== null) ?? null
-  const g = first('gen_headroom_mw')
-  const dm = first('demand_headroom_mw')
-  const dmva = first('demand_headroom_mva')
+  const g = num(s, 'gen_headroom_mw')
+  const dm = num(s, 'demand_headroom_mw')
+  const dmva = num(s, 'demand_headroom_mva')
   const fh = d.faults.map((f) => num(f, 'break_headroom_ka') ??
     ((num(f, 'rating_break_ka') ?? NaN) - (num(f, 'fl_3ph_break_ka') ?? NaN)))
     .filter((v) => Number.isFinite(v))
@@ -160,7 +170,7 @@ function render(d: SiteDetail) {
 
   const statusRows = Object.entries(d.queue.by_status).filter(([, v]) => v)
   const techRows = Object.entries(d.queue.by_tech).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).slice(0, 6)
-  const basis = caps.map((c) => c.basis).find(Boolean)
+  const basis = s.basis  // lists the basis of every row that supplied a headline figure
   // a row with no date of its own takes its source's date
   const srcDate: Record<string, unknown> = Object.fromEntries(d.sources.map((r) => [String(r.source_id), r.as_of ?? r.fetched_at]))
   const rowDate = (r: Row | null | undefined) => r?.as_of ?? srcDate[String(r?.source_id)]
@@ -226,9 +236,12 @@ export async function showSite(id: string) {
   ctl?.abort()
   ctl = new AbortController()
   const signal = ctl.signal
+  shown = null
   shell('Loading…', '')
   try {
-    render(await api.site(id, signal))
+    const d = await api.site(id, signal)
+    shown = { id, d }
+    render(d)
     void loadRoute(`site=${encodeURIComponent(id)}`, signal)
   } catch (e) {
     if ((e as Error).name !== 'AbortError') shell('Could not load', String((e as Error).message))
@@ -272,6 +285,7 @@ function monitorTable(m: LvMonitor): HTMLElement {
 export async function showLv(id: string, props: Record<string, unknown>, at?: [number, number]) {
   ctl?.abort()
   ctl = new AbortController()
+  shown = null
   const u = typeof props.u === 'number' ? props.u : null
   shell(`LV substation ${id.split(':').pop()}`, `${props.op ?? ''} · secondary`,
     h('div', { class: 'stats' },
@@ -280,8 +294,8 @@ export async function showLv(id: string, props: Record<string, unknown>, at?: [n
       stat('Transformer', typeof props.kva === 'number' ? props.kva : null, 'kVA', false),
       stat('Customers', typeof props.cu === 'number' ? props.cu : null, '', false)),
     lvNotes(props),
-    typeof props.nrn === 'string' ? nerdaReadings(props.nrn) : null,
-    h('p', { class: 'muted small' }, 'Loading details…'))
+    typeof props.nrn === 'string' ? nerdaReadings(props.nrn, ctl.signal) : null,
+    h('p', { class: 'muted small lv-loading' }, 'Loading details…'))
   try {
     const signal = ctl.signal
     const r = await api.lv(id, signal)
@@ -299,17 +313,17 @@ export async function showLv(id: string, props: Record<string, unknown>, at?: [n
     const rows = Object.entries(r).filter(([k, v]) => v !== null && v !== '' && typeof v !== 'object' && !k.startsWith('upstream_'))
     const mon = r.monitor as LvMonitor | null | undefined
     const when = day(r.as_of)
-    drawer.querySelector('p.small')?.replaceWith(
+    drawer.querySelector('p.lv-loading')?.replaceWith(
       ...(when ? [h('p', { class: 'muted small' }, `Data as of ${when}${r.source_id ? ` (${String(r.source_id)})` : ''}.`)] : []),
       table(['Field', 'Value'], rows.map(([k, v]) => [k, v as string])))
     if (mon?.t) drawer.querySelector('.stats')?.after(monitorTable(mon))
     // opened from search: no tile props, so take the ring note and live-readings button from the API
     if (typeof props.ms !== 'string' && typeof r.ms === 'string') {
-      const extra = [lvNotes({ ...props, op: r.operator, ms: r.ms }), typeof r.nrn === 'string' ? nerdaReadings(r.nrn) : null]
+      const extra = [lvNotes({ ...props, op: r.operator, ms: r.ms }), typeof r.nrn === 'string' ? nerdaReadings(r.nrn, signal) : null]
       drawer.querySelector('.stats')?.after(...extra.filter((x): x is HTMLElement => x !== null))
     }
   } catch (e) {
-    if ((e as Error).name !== 'AbortError') drawer.querySelector('p.small')?.replaceWith(
+    if ((e as Error).name !== 'AbortError') drawer.querySelector('p.lv-loading')?.replaceWith(
       h('p', { class: 'muted' }, 'No details.'))
   }
 }

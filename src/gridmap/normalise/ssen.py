@@ -215,7 +215,7 @@ def lv_sites(csv: Path, as_of: str | None) -> pl.DataFrame:
     df = df.with_columns(
         pl.col("class").str.extract(r"(?i)^\s*([\d.]+)\s*kV", 1).cast(pl.Float64, strict=False).alias("kv_hv"),
         pl.concat_str([
-            pl.col("owner_name"), pl.col("number").fill_null("NONUM"),
+            pl.col("owner_name").fill_null(""), pl.col("number").fill_null("NONUM"),  # a null part nulls the key
             pl.col("location_x_m").cast(pl.Float64, strict=False).round(0).cast(pl.Int64).cast(pl.Utf8).fill_null("x"),
             pl.col("location_y_m").cast(pl.Float64, strict=False).round(0).cast(pl.Int64).cast(pl.Utf8).fill_null("y"),
         ], separator="|").alias("_key"),

@@ -100,11 +100,15 @@ function regionText(label: string, r: NonNullable<National['ni']> & NonNullable<
   return `${label}: ${parts.filter((x) => x).join(' · ')}`
 }
 
+let nationalSeq = 0  // timer + SSE can overlap: only the newest response may draw
+
 export async function refreshNational() {
   const box = $('#national')
   if (!box || document.hidden) return
+  const mine = ++nationalSeq
   try {
     const n = await api.national()
+    if (mine !== nationalSeq) return
     const total = (n.fuel_mix ?? []).reduce((a, f) => a + Math.max(0, f.mw), 0)
     const top = [...(n.fuel_mix ?? [])].sort((a, b) => b.mw - a.mw).slice(0, 4)
     box.replaceChildren(

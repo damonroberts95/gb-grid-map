@@ -9,7 +9,11 @@ Semantics are documented in docs/schema.md. Keep the two in sync.
 
 from __future__ import annotations
 
+import logging
+
 import polars as pl
+
+log = logging.getLogger("gridmap.normalise")
 
 KINDS = ("GSP", "BSP", "PRIMARY", "SECONDARY", "TRANSMISSION", "OTHER")
 QUEUE_STATUSES = ("connected", "accepted", "offered", "scoping", "other")
@@ -137,6 +141,13 @@ def conform(df: pl.DataFrame, table: str) -> pl.DataFrame:
             raise ValueError(f"queue_project.status outside {QUEUE_STATUSES}")
     key = "project_uid" if table == "queue_project" else "asset_uid"
     if table in ("asset", "lv_site", "queue_project"):
+        # a null key would collapse into one row and crash matching (SPEN SPD, 2026-12-01): drop and say so
+        nulls = out.filter(pl.col(key).is_null())
+        if nulls.height:
+            log.warning("%s: dropped %d rows with no %s (source %s)", table, nulls.height, key,
+                        ",".join(sorted({str(x) for x in nulls.get_column("source_id").unique()}))
+                        if "source_id" in out.columns else "?")
+            out = out.filter(pl.col(key).is_not_null())
         dups = out.filter(pl.col(key).is_duplicated())
         if dups.height:
             raise ValueError(f"{table}.{key} not unique: {dups[key].head(5).to_list()}")

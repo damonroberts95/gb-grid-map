@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -179,12 +180,36 @@ def ids_json(**ids: Any) -> str:
 
 # ---------- output ----------
 
+_staged: list[tuple[Path, Path]] | None = None  # (tmp, final) while inside all_or_nothing()
+
+
+@contextmanager
+def all_or_nothing():
+    """Run an adapter so its tables land together or not at all. Inside, write_table only writes .tmp files; they
+    replace the real ones after the whole run succeeds. A run that fails halfway (SPEN 2026-12-01: asset written,
+    queue raised) keeps the previous complete set, and its older mtime makes refresh retry it after the cooldown."""
+    global _staged
+    _staged = []
+    try:
+        yield
+        for tmp, path in _staged:
+            tmp.replace(path)
+    finally:
+        for tmp, _ in _staged:
+            tmp.unlink(missing_ok=True)
+        _staged = None
+
+
 def write_table(operator: str, table: str, df: pl.DataFrame) -> Path:
-    """Conform to the canonical schema and write data/norm/<operator>/<table>.parquet."""
+    """Conform to the canonical schema and write data/norm/<operator>/<table>.parquet (staged inside
+    all_or_nothing())."""
     out = conform(df, table)
     path = DATA_DIR / "norm" / operator / f"{table}.parquet"
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     out.write_parquet(tmp)
-    tmp.replace(path)
+    if _staged is None:
+        tmp.replace(path)
+    else:
+        _staged.append((tmp, path))
     return path

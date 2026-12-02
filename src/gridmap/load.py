@@ -12,39 +12,45 @@ import duckdb
 from .normalise.common import DATA_DIR
 from .normalise.schema import TABLES
 
+# derived files that are not DuckDB tables (read directly by server/places.py and the NeRDA layer)
+NOT_TABLES = {"places", "nerda_latest"}
+
+
+def _swap(con: duckdb.DuckDBPyConnection, tables: dict[str, str]) -> dict[str, int]:
+    """{table: SELECT} -> replace every table in ONE transaction: all swap or none. On error, roll back, so the
+    shared server connection is never left inside an open transaction and tables never mix old and new."""
+    con.execute("BEGIN")
+    try:
+        for t, sql in tables.items():
+            con.execute(f"CREATE OR REPLACE TABLE {t}__stage AS {sql}")
+            con.execute(f"DROP TABLE IF EXISTS {t}")
+            con.execute(f"ALTER TABLE {t}__stage RENAME TO {t}")
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
+    return {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables}
+
+
+def _paths(files: list[Path]) -> str:
+    return "[" + ", ".join("'" + str(f).replace("'", "''") + "'" for f in files) + "]"
+
 
 def load_all(con: duckdb.DuckDBPyConnection, norm_dir: Path | None = None) -> dict[str, int]:
     norm_dir = norm_dir or DATA_DIR / "norm"
-    counts: dict[str, int] = {}
+    tables = {}
     for table in TABLES:
         files = sorted(norm_dir.glob(f"*/{table}.parquet"))
-        if not files:
-            continue
-        paths = [str(f) for f in files]
-        # Swap atomically: build into a staging table, then replace in one transaction.
-        con.execute("BEGIN")
-        con.execute(f"CREATE OR REPLACE TABLE {table}__stage AS SELECT * FROM read_parquet(?, union_by_name=true)",
-                    [paths])
-        con.execute(f"DROP TABLE IF EXISTS {table}")
-        con.execute(f"ALTER TABLE {table}__stage RENAME TO {table}")
-        con.execute("COMMIT")
-        counts[table] = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
-    return counts
+        if files:
+            tables[table] = f"SELECT * FROM read_parquet({_paths(files)}, union_by_name=true)"
+    return _swap(con, tables)
 
 
 def load_derived(con: duckdb.DuckDBPyConnection, derived_dir: Path | None = None) -> dict[str, int]:
     """Load data/derived/*.parquet (match output) as tables named after the file; same atomic swap as load_all."""
     derived_dir = derived_dir or DATA_DIR / "derived"
-    counts: dict[str, int] = {}
-    for f in sorted(derived_dir.glob("*.parquet")):
-        t = f.stem
-        con.execute("BEGIN")
-        con.execute(f"CREATE OR REPLACE TABLE {t}__stage AS SELECT * FROM read_parquet(?)", [str(f)])
-        con.execute(f"DROP TABLE IF EXISTS {t}")
-        con.execute(f"ALTER TABLE {t}__stage RENAME TO {t}")
-        con.execute("COMMIT")
-        counts[t] = con.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
-    return counts
+    return _swap(con, {f.stem: f"SELECT * FROM read_parquet({_paths([f])})"
+                       for f in sorted(derived_dir.glob("*.parquet")) if f.stem not in NOT_TABLES})
 
 
 if __name__ == "__main__":

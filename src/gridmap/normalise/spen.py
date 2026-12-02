@@ -13,6 +13,7 @@ capacity-management-system (no snapshot available).
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import polars as pl
@@ -20,6 +21,8 @@ import polars as pl
 from . import common as c
 
 OP = "SPEN"
+log = logging.getLogger("gridmap.normalise.spen")
+KIND_WORDS = {"primary", "bsp", "gsp", "grid", "secondary"}  # a "site name" that is one of these = no name
 HEATMAP_BASIS = (
     "inferred from data, methodology text not stored locally: demand available = firm capacity - max demand "
     "(MVA, thermal); generation available = firm generation capacity + min demand (reverse power flow, MW); "
@@ -93,12 +96,18 @@ def _heatmap_rows(spd: pl.DataFrame, spm: pl.DataFrame) -> pl.DataFrame:
             "demandconstraintlimitingfactor", "generationavailablecapacity", "generationconstraint",
             "generationconstraintlimitingfactor"]
     df = pl.concat([a.select(keep), b.select(keep)], how="vertical")
+    # SPD export of 2026-12-01 appends a nameless, column-scrambled copy of each site ('Primary;SPD;[33,11];24;...'):
+    # the site name is the kind word. The named original is kept; drop the copies.
+    nameless = pl.col("site").is_null() | pl.col("site").str.to_lowercase().is_in(list(KIND_WORDS))
+    if (n := df.filter(nameless).height):
+        log.warning("SPEN heatmap: dropped %d nameless rows", n)
+        df = df.filter(~nameless)
     hv, lv = _volts("voltage")
     df = df.with_columns(hv.alias("kv_hv"), lv.alias("kv_lv"))
     # SPM heatmap repeats a site once per published coordinate variant: keep the first.
     df = df.with_columns(
         (pl.lit("SPEN:") + pl.col("licence_area") + ":" + pl.col("site").str.to_uppercase()
-         + "|" + _fmt_kv(pl.col("kv_lv"))).alias("asset_uid")
+         + "|" + _fmt_kv(pl.col("kv_lv")).fill_null("")).alias("asset_uid")  # single-voltage sites keep a key
     ).unique(subset="asset_uid", keep="first", maintain_order=True)
     return df
 
@@ -219,6 +228,17 @@ def _status(col: str) -> pl.Expr:
     )
 
 
+def dedupe_projects(df: pl.DataFrame) -> pl.DataFrame:
+    """SPEN ECR repeats unique_id since 2026-11-25 (87 ids twice). Rows that agree on every field we keep except the
+    date are revisions: keep the latest date. Rows that really differ (customer, technology, MW) stay, as '<uid>~2'."""
+    same = [col for col in df.columns if col not in ("connection_date", "as_of")]
+    df = (df.with_row_index("_i").sort("connection_date", descending=True, nulls_last=True)
+          .unique(subset=same, keep="first").sort("_i").drop("_i"))  # source order kept
+    n = pl.int_range(pl.len()).over("project_uid")
+    return df.with_columns(pl.when(n == 0).then(pl.col("project_uid"))
+                           .otherwise(pl.col("project_uid") + "~" + (n + 1).cast(pl.Utf8)).alias("project_uid"))
+
+
 def build_ecr_1mw(df: pl.DataFrame, asof: str | None) -> pl.DataFrame:
     df = df.with_columns(
         clean("coordinates").str.split(",").list.get(0, null_on_oob=True).alias("_la"),
@@ -248,7 +268,7 @@ def build_ecr_1mw(df: pl.DataFrame, asof: str | None) -> pl.DataFrame:
         pl.coalesce(_iso_date("date_connected"), _iso_date("target_energisation_date")).alias("connection_date"),
         pl.lit("spen_ecr_1mw_plus").alias("source_id"),
         pl.lit(asof).alias("as_of"),
-    )
+    ).pipe(dedupe_projects)
 
 
 def build_ecr_50kw(df: pl.DataFrame, asof: str | None) -> tuple[pl.DataFrame, int]:

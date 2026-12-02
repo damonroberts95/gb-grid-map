@@ -129,3 +129,25 @@ TEC Built. Scoping MW (DNO `other` + TEC Scoping) is excluded unless `scoping=tr
   "sites": [ { "site_id","name","op","kind","kv","lat","lon","queued_mw","connected_mw","scoping_mw",
                "tec_queued_mw","tec_built_mw","projects","total_queued_mw","total_connected_mw" } ] }
 ```
+
+## Report API (`/api/report/*`, server/report.py)
+
+Cited facts, normalised metrics and read-only SQL for docs and reports. CLI wrapper: `uv run python -I -m gridmap.report
+{facts|metrics|query|markdown|check}` (uses the server if up, else the DB read-only).
+
+- `GET /api/report/facts?topic=&operator=` — published figures from `src/gridmap/facts.d/*.yaml`. Each has `value`, `unit`,
+  `period`, `as_of`, `source`, `url`, `page`, verbatim `quote`, optional `note`. Topics: lv_monitoring, smart_meters,
+  network_scale, lct, regulation, performance, ltds.
+- `GET /api/report/metrics?ids=&operator=&topic=` — results of `src/gridmap/metrics.d/*.yaml` queries:
+  `{id, title, unit, dims, rows: [{<dims>, value}], sources: [{source_id, operator, url, licence, as_of}]}`.
+- `GET /api/report/catalog` — tables/views and columns, metric list.
+- `GET /api/report/query?sql=&limit=` (or POST `{sql, limit}`) — one SELECT only, max 5,000 rows; file/system
+  functions refused. 400 on refusal.
+- `GET /api/report/markdown?title=&topics=&metrics=&operator=` — facts + metrics as markdown, every number linked.
+
+Normalised views (rebuilt after each data load, `report/views.py`):
+`v_substation` (GSP/BSP/PRIMARY/LV in one shape; headroom MW and MVA kept separate), `v_lv` (kVA band, utilisation band,
+mount, monitored flag), `v_queue`, `v_source` (latest fetch per source: url, licence). Join `source_id` to `v_source` to cite.
+
+Add data: a fact = one YAML entry in `facts.d` (validated: https url, quote, known topic/operator/unit). A metric = one
+entry in `metrics.d` returning `value` + dimension columns. No code change. Both ship via the config updater.

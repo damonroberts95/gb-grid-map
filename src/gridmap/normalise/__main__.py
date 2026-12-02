@@ -7,6 +7,8 @@ import importlib
 import sys
 import traceback
 
+from .common import all_or_nothing
+
 ADAPTERS = {
     "UKPN": "ukpn", "NPG": "npg", "ENW": "enw", "SPEN": "spen", "NGED": "nged", "SSEN": "ssen", "NIE": "nie", "ESB": "esb", "NESO": "neso",
 }
@@ -25,7 +27,8 @@ def main() -> int:
             print(f"{op:6} no adapter yet")
             continue
         try:
-            counts = mod.run()  # -> {table: rows}
+            with all_or_nothing():  # tables land together or not at all
+                counts = mod.run()  # -> {table: rows}
             print(f"{op:6} " + "  ".join(f"{t}={n:,}" for t, n in counts.items()))
         except Exception:  # noqa: BLE001 — one adapter failing must not stop the others
             failed += 1

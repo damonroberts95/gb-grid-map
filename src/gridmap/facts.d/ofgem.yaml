@@ -1,0 +1,176 @@
+# Cited facts: Ofgem RIIO-ED2 (2023-28). One entry per number. Schema: gridmap/report/facts.py (Fact).
+# Ofgem money is 2020/21 prices unless the source says otherwise. "SP ENW" in 2026 Ofgem docs = ENW.
+
+- id: ofgem.ed2fd.totex_package.gb
+  topic: regulation
+  metric: ED2 totex package
+  operator: GB
+  value: 22.2
+  unit: GBP_bn
+  period: 2023-28
+  as_of: "2022-11-30"
+  source: Ofgem RIIO-ED2 Final Determinations Overview
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2022-11/RIIO-ED2%20Final%20Determinations%20Overview%20document.pdf
+  page: 10
+  quote: "Our Final Determinations for RIIO-ED2 set out a £22.2bn package of investment in the local distribution networks"
+
+- id: ofgem.ed2fd.lct_upgrades.gb
+  topic: regulation
+  metric: ED2 funding for LCT upgrades
+  operator: GB
+  value: 3.2
+  unit: GBP_bn
+  period: 2023-28
+  as_of: "2022-11-30"
+  source: Ofgem RIIO-ED2 Final Determinations Overview
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2022-11/RIIO-ED2%20Final%20Determinations%20Overview%20document.pdf
+  page: 11
+  quote: "Investment, including Access SCR funding, of £3.2bn in network upgrades to support the rollout of EVs, heat pumps"
+
+- id: ofgem.ed2fd.lv_visibility_target.gb
+  topic: lv_monitoring
+  metric: Network visibility target
+  operator: GB
+  value: 100
+  unit: pct
+  period: by 2028
+  as_of: "2022-11-30"
+  source: Ofgem RIIO-ED2 Final Determinations Overview
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2022-11/RIIO-ED2%20Final%20Determinations%20Overview%20document.pdf
+  page: 57
+  quote: "reaching 100% coverage of the networks by the end of RIIO-ED2 by utilising a combination of physical monitoring and advanced data analytics"
+
+- id: ofgem.ed2fd.lre_ex_ante.gb
+  topic: regulation
+  metric: Load-related expenditure allowance
+  operator: GB
+  value: 2.64
+  unit: GBP_bn
+  period: 2023-28
+  as_of: "2022-11-30"
+  source: Ofgem RIIO-ED2 Final Determinations Core Methodology
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2022-11/RIIO-ED2%20Final%20Determinations%20Core%20Methodology.pdf
+  page: 18
+  quote: "We have decided to set ex ante allowances of £2.64bn for LRE, before taking into account the impact of the Access SCR."
+
+- id: ofgem.ed2fd.secondary_reinforcement.gb
+  topic: regulation
+  metric: Secondary reinforcement allowance
+  operator: GB
+  value: 1095
+  unit: GBP_m
+  period: 2023-28
+  as_of: "2022-11-30"
+  source: Ofgem RIIO-ED2 Final Determinations Core Methodology
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2022-11/RIIO-ED2%20Final%20Determinations%20Core%20Methodology.pdf
+  page: 18
+  quote: "CV2 - Secondary Reinforcement £1,095m £1,253m"
+
+- id: ofgem.ed2.lvsvd_allowance_revised.gb
+  topic: regulation
+  metric: LV Services volume driver
+  operator: GB
+  value: 299.92
+  unit: GBP_m
+  period: 2023-28
+  as_of: "2026-06-11"
+  source: "Ofgem decision: review of ED2 LRE volume drivers, Table 3"
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2026-06/LRE-VD-review-consultation-decision.pdf
+  page: 14
+  quote: "Total 233.79 299.92"
+  note: Revised from £233.79m.
+
+- id: ofgem.ed2fd.dso_incentive_rore.gb
+  topic: regulation
+  metric: DSO incentive max reward
+  operator: GB
+  value: 0.4
+  unit: pct_rore
+  period: 2024-28
+  as_of: "2022-11-30"
+  source: Ofgem RIIO-ED2 Final Determinations Core Methodology
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2022-11/RIIO-ED2%20Final%20Determinations%20Core%20Methodology.pdf
+  page: 82
+  quote: "we have decided to implement an incentive value of + 0.4 % / - 0.2% of RoRE per year."
+
+# ED2 totex allowance per DNO group, Ofgem ED annual report 2024/25, Table 15 (£m, 2020-21 prices)
+- {id: ofgem.ar2425.totex_allowance.ukpn, topic: regulation, metric: ED2 totex allowance, operator: UKPN, value: 4664, unit: GBP_m, period: 2023-28, as_of: "2026-01", source: "Ofgem ED annual report 2024/25, Table 15", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf", page: 33, quote: "UKPN 1,996 1,880 -116 -6% 4,664 4,582 -82 -2%"}
+- {id: ofgem.ar2425.totex_allowance.nged, topic: regulation, metric: ED2 totex allowance, operator: NGED, value: 5536, unit: GBP_m, period: 2023-28, as_of: "2026-01", source: "Ofgem ED annual report 2024/25, Table 15", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf", page: 33, quote: "NGED 2,245 2,086 -160 -7% 5,536 5,594 57 1%"}
+- {id: ofgem.ar2425.totex_allowance.ssen, topic: regulation, metric: ED2 totex allowance, operator: SSEN, value: 4524, unit: GBP_m, period: 2023-28, as_of: "2026-01", source: "Ofgem ED annual report 2024/25, Table 15", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf", page: 33, quote: "SSEN 1,432 1,482 50 4% 4,524 4,745 221 5%"}
+- {id: ofgem.ar2425.totex_allowance.spen, topic: regulation, metric: ED2 totex allowance, operator: SPEN, value: 3296, unit: GBP_m, period: 2023-28, as_of: "2026-01", source: "Ofgem ED annual report 2024/25, Table 15", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf", page: 33, quote: "SPEN 1,252 1,205 -47 -4% 3,296 3,435 139 4%"}
+- {id: ofgem.ar2425.totex_allowance.npg, topic: regulation, metric: ED2 totex allowance, operator: NPG, value: 2715, unit: GBP_m, period: 2023-28, as_of: "2026-01", source: "Ofgem ED annual report 2024/25, Table 15", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf", page: 33, quote: "NPg 1,020 883 -137 -13% 2,715 2,715 0 0%"}
+- {id: ofgem.ar2425.totex_allowance.enw, topic: regulation, metric: ED2 totex allowance, operator: ENW, value: 2011, unit: GBP_m, period: 2023-28, as_of: "2026-01", source: "Ofgem ED annual report 2024/25, Table 15", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf", page: 33, quote: "SP ENW 684 622 -61 -9% 2,011 2,018 7 0%"}
+
+- id: ofgem.ar2425.totex_spend_to_date.gb
+  topic: performance
+  metric: ED2 totex spent, years 1-2
+  operator: GB
+  value: 8.2
+  unit: GBP_bn
+  period: 2023-25
+  as_of: "2026-01"
+  source: Ofgem ED annual report 2024/25
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf
+  page: 33
+  quote: "To date, DNOs have spent £8.2bn, which is £470m (5%) below the cumulative allowance of £8.6bn."
+
+- id: ofgem.ar2425.lre_underspend.gb
+  topic: performance
+  metric: Load-related spend vs allowance
+  operator: GB
+  value: -35
+  unit: pct
+  period: 2023-25
+  as_of: "2026-01"
+  source: Ofgem ED annual report 2024/25, Table 16
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf
+  page: 35
+  quote: "So far, spend is £873m which is £472m (35%) below allowances"
+
+- id: ofgem.ar2425.dso_reward.gb
+  topic: performance
+  metric: DSO incentive reward
+  operator: GB
+  value: 39.6
+  unit: GBP_m
+  period: 2024-25
+  as_of: "2026-01"
+  source: Ofgem ED annual report 2024/25
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2026-01/ED-annual-report-2024-2025.pdf
+  page: 23
+  quote: "In 2024-25, all companies earned an overall positive reward from the DSO incentive, totalling £39.6m."
+
+- id: ofgem.ar2324.iis_penalty.gb
+  topic: performance
+  metric: Interruptions incentive (IIS) result
+  operator: GB
+  value: -29.7
+  unit: GBP_m
+  period: 2023-24
+  as_of: "2025-04"
+  source: Ofgem RIIO-2 ED Summary Annual Report 2023-24
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2025-04/RIIO-2%20Electricity%20Distribution%20Annual%20Report%202023%20to%202024.pdf
+  page: 12
+  quote: "Overall, DNO groups did not perform well against IIS in 2023-24, incurring a total penalty of £29.7m."
+
+# DSO Performance Panel scores 2025-26 (out of 10), Ofgem DSO Incentive Report 2025/26, Table 6
+- {id: ofgem.dso2526.panel_score.ukpn, topic: performance, metric: DSO panel score, operator: UKPN, value: 9.56, unit: score, period: 2025-26, as_of: "2026-09-29", source: "Ofgem DSO Incentive Report 2025/26, Table 6", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf", page: 17, quote: "1 UKPN 9.56 2 NGED 9.02 3 SSEN 8.79 4 NPg 8.00 5 SP ENW 7.72 6 SPEN 7.71"}
+- {id: ofgem.dso2526.panel_score.nged, topic: performance, metric: DSO panel score, operator: NGED, value: 9.02, unit: score, period: 2025-26, as_of: "2026-09-29", source: "Ofgem DSO Incentive Report 2025/26, Table 6", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf", page: 17, quote: "1 UKPN 9.56 2 NGED 9.02 3 SSEN 8.79 4 NPg 8.00 5 SP ENW 7.72 6 SPEN 7.71"}
+- {id: ofgem.dso2526.panel_score.ssen, topic: performance, metric: DSO panel score, operator: SSEN, value: 8.79, unit: score, period: 2025-26, as_of: "2026-09-29", source: "Ofgem DSO Incentive Report 2025/26, Table 6", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf", page: 17, quote: "1 UKPN 9.56 2 NGED 9.02 3 SSEN 8.79 4 NPg 8.00 5 SP ENW 7.72 6 SPEN 7.71"}
+- {id: ofgem.dso2526.panel_score.npg, topic: performance, metric: DSO panel score, operator: NPG, value: 8.00, unit: score, period: 2025-26, as_of: "2026-09-29", source: "Ofgem DSO Incentive Report 2025/26, Table 6", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf", page: 17, quote: "1 UKPN 9.56 2 NGED 9.02 3 SSEN 8.79 4 NPg 8.00 5 SP ENW 7.72 6 SPEN 7.71"}
+- {id: ofgem.dso2526.panel_score.enw, topic: performance, metric: DSO panel score, operator: ENW, value: 7.72, unit: score, period: 2025-26, as_of: "2026-09-29", source: "Ofgem DSO Incentive Report 2025/26, Table 6", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf", page: 17, quote: "1 UKPN 9.56 2 NGED 9.02 3 SSEN 8.79 4 NPg 8.00 5 SP ENW 7.72 6 SPEN 7.71"}
+- {id: ofgem.dso2526.panel_score.spen, topic: performance, metric: DSO panel score, operator: SPEN, value: 7.71, unit: score, period: 2025-26, as_of: "2026-09-29", source: "Ofgem DSO Incentive Report 2025/26, Table 6", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf", page: 17, quote: "1 UKPN 9.56 2 NGED 9.02 3 SSEN 8.79 4 NPg 8.00 5 SP ENW 7.72 6 SPEN 7.71"}
+
+- {id: ofgem.dso2526.dso_reward.nged, topic: performance, metric: DSO incentive reward, operator: NGED, value: 14.92, unit: GBP_m, period: 2025-26, as_of: "2026-09-29", source: "Ofgem DSO Incentive Report 2025/26, Table 1", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf", page: 5, quote: "NGED 7.46 7.46 14.92"}
+- {id: ofgem.dso2526.dso_reward.ukpn, topic: performance, metric: DSO incentive reward, operator: UKPN, value: 11.05, unit: GBP_m, period: 2025-26, as_of: "2026-09-29", source: "Ofgem DSO Incentive Report 2025/26, Table 1", publisher: Ofgem, url: "https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf", page: 5, quote: "UKPN 5.53 5.53 11.05"}

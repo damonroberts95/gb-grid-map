@@ -1,9 +1,11 @@
 """SSEN NeRDA in the server: GET /api/nerda/{nrn_or_line_uuid} (live readings on demand) and the background sweep
 that keeps data/derived/nerda_latest.parquet (latest LV feeder current per secondary) fresh for the nerda_sites layer.
 
-Wired from app.py with one line: `nerda.install(app, st)`. All network traffic goes through
-extra.nerda_client's shared rate limiter (<= 2 req/s in total, NERDA_RPS to change); an on-demand request pauses the
-sweep while it runs. Never logs credentials.
+Wired from app.py with one line: `nerda.install(app, st)`. The sweep goes through
+extra.nerda_client's shared rate limiter (<= 6 req/s, NERDA_RPS to change; a cycle is ~36 min). An on-demand request runs its reads in
+parallel on the burst budget (NERDA_BURST_RPS, default 20) and pauses the sweep while it runs, so a panel fills in
+about one API round trip (~2-6 s) instead of ~30-50 s. A click also writes that secondary's fresh LV current into
+nerda_latest.parquet and rebuilds the live layer, so the clicked point recolours straight away. Never logs credentials.
 """
 
 from __future__ import annotations
@@ -21,15 +23,15 @@ from ..extra import nerda_client as nc
 
 log = logging.getLogger("gridmap.nerda")
 
-CACHE_S = 180
+CACHE_S = 30            # on-demand: a click reads fresh data; this only absorbs double-clicks
 AFTER_ONDEMAND = timedelta(minutes=15)
 AFTER_SWEEP = timedelta(minutes=20)
 WANT_TYPES = {"LineCurrent", "PhaseVoltage", "SinglePhaseActivePower", "SinglePhaseReactivePower",
               "SinglePhaseApparentPower", "ThreePhaseActivePower", "ThreePhaseReactivePower", "PowerFactor",
               "LineCurrentTHD", "PhaseVoltageTHD", "LineCurrentFrequency"}
 MAX_LINES = 12          # per request: a primary can have 30 lines x 9 measurements
-FETCH_WORKERS = 4       # on-demand concurrency (the shared limiter still caps the rate)
-SWEEP_WORKERS = 10      # sweep concurrency: request latency is ~2-4 s, so 2 req/s needs several in flight
+FETCH_WORKERS = 32      # on-demand concurrency: all of a typical secondary's ~30 reads in flight at once
+SWEEP_WORKERS = 40      # sweep concurrency: latency is ~2-6 s, so 6 req/s needs ~36 in flight
 SAVE_EVERY_S = 600      # sweep: persist + only_live build at least this often within a cycle
 LATEST_COLS = {"nrn": str, "i_max": float, "t": str, "nf": int, "fetched": str}
 
@@ -109,7 +111,7 @@ def _fetch_channels(mid: str, window: timedelta) -> dict[str, dict]:
         hit = _cache.get(mid)
         if hit and now - hit[0] < CACHE_S:
             return hit[1]
-    ch = nc.parse_after(nc.get_after(mid, datetime.now(UTC) - window))
+    ch = nc.parse_after(nc.get_after(mid, datetime.now(UTC) - window, burst=True))
     with _cache_lock:
         _cache[mid] = (now, ch)
         for k in [k for k, v in _cache.items() if now - v[0] > CACHE_S * 4]:
@@ -151,16 +153,22 @@ def readings(ident: str) -> dict | None:
         out_lines.append({"line": ln["name"], "uuid": ln["uuid"], "feeder": ln["feeder"], "limit": ln["limit"],
                           "readings": summarise(merged)})
     s = hit["site"]
+    # whole site only: a single-line request (line uuid/name) would write one feeder's current as the site max
+    if s["k"] == "secondary" and len(hit["lines"]) == len(s["lines"]) <= MAX_LINES:
+        point = site_current([results.get(i) or {} for ln in nc.lv_feeders(lines) if (i := nc.line_current_id(ln))])
+        if point:
+            on_point(s["nrn"], point)
     return {"nrn": s["nrn"], "name": s["n"], "kind": s["k"], "window_min": int(AFTER_ONDEMAND.total_seconds() / 60),
             "truncated": len(hit["lines"]) > MAX_LINES, "lines": out_lines,
             "fetched": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 def _safe_fetch(mid: str) -> dict[str, dict]:
+    """One failed read (HTTP error, non-JSON reply) shows as no data for that measurement, never a failed panel."""
     try:
         return _fetch_channels(mid, AFTER_ONDEMAND)
-    except nc.NerdaError as e:
-        log.warning("nerda on-demand fetch failed: %s", e)
+    except Exception as e:  # noqa: BLE001
+        log.warning("nerda on-demand fetch failed: %s", e if isinstance(e, nc.NerdaError) else type(e).__name__)
         return {}
 
 
@@ -182,27 +190,51 @@ def sweep_targets(idx: dict) -> list[tuple[str, list[str]]]:
     return out
 
 
-def feeder_current(doc: dict) -> tuple[float, str] | None:
-    return nc.latest_value(doc)
-
-
-def sweep_site(ids: list[str]) -> tuple[float, str, int] | None:
-    """Max LV feeder current (A), newest timestamp and feeders read; None when nothing came back."""
-    vals = []
-    for mid in ids:
-        while _ondemand.is_set():
-            time.sleep(0.5)
-        r = feeder_current(nc.get_after(mid, datetime.now(UTC) - AFTER_SWEEP))
-        if r:
-            vals.append(r)
+def site_current(feeders: list[dict[str, dict]]) -> tuple[float, str, int] | None:
+    """Parsed channels per LV feeder -> max feeder current (A), newest timestamp, feeders with data; None if none."""
+    vals = [r for ch in feeders if (r := nc.latest_from_channels(ch))]
     if not vals:
         return None
     return max(v for v, _ in vals), max(t for _, t in vals), len(vals)
 
 
-def save_latest(path: Path, old: dict[str, dict], new: dict[str, dict]) -> dict[str, dict]:
+def sweep_site(ids: list[str]) -> tuple[float, str, int] | None:
+    """Max LV feeder current (A), newest timestamp and feeders read; None when nothing came back."""
+    chans = []
+    for mid in ids:
+        while _ondemand.is_set():
+            time.sleep(0.5)
+        chans.append(nc.parse_after(nc.get_after(mid, datetime.now(UTC) - AFTER_SWEEP)))
+    return site_current(chans)
+
+
+def latest_row(res: tuple[float, str, int]) -> dict:
+    i_max, t, nf = res
+    return {"i_max": round(i_max, 1), "t": t, "nf": nf, "fetched": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def _no_point(nrn: str, res: tuple[float, str, int]) -> None:
+    pass
+
+
+on_point = _no_point  # install() points this at the sweeper: a click's fresh reading updates the map point
+
+
+_save_lock = threading.Lock()
+
+
+def save_latest(path: Path, new: dict[str, dict]) -> None:
+    """Merge rows into the parquet. Re-reads the file under a lock, so a click's row and the sweep's rows never
+    overwrite each other with stale copies."""
     import polars as pl
-    merged = {**old, **new}
+    with _save_lock:
+        old = load_latest(path)
+        # never replace a row with an older reading (a click's window can end before the sweep's last sample)
+        _write_latest(pl, path, {**old, **{k: v for k, v in new.items()
+                                           if k not in old or (v["t"] or "") >= (old[k]["t"] or "")}})
+
+
+def _write_latest(pl: Any, path: Path, merged: dict[str, dict]) -> None:
     rows = [{"nrn": k, **v} for k, v in merged.items()]
     df = pl.DataFrame(rows, schema={k: pl.Float64 if v is float else pl.Int64 if v is int else pl.Utf8
                                     for k, v in LATEST_COLS.items()})
@@ -210,7 +242,6 @@ def save_latest(path: Path, old: dict[str, dict], new: dict[str, dict]) -> dict[
     tmp = path.with_suffix(".tmp")
     df.write_parquet(tmp)
     tmp.replace(path)
-    return merged
 
 
 def load_latest(path: Path) -> dict[str, dict]:
@@ -224,8 +255,28 @@ class Sweeper:
     def __init__(self, st: Any):
         self.st = st
         self.path = latest_path(st.data_dir)
+        self._publish_lock = threading.Lock()
+        self._click_pending = threading.Event()
+
+    def point(self, nrn: str, res: tuple[float, str, int]) -> None:
+        """A click read this secondary: save its row now and rebuild the live layer in the background. Clicks that
+        land while a rebuild is queued share it."""
+        save_latest(self.path, {nrn: latest_row(res)})
+        if self._click_pending.is_set():
+            return
+        self._click_pending.set()
+
+        def run() -> None:
+            with self._publish_lock:
+                self._click_pending.clear()
+                self._publish()
+        threading.Thread(target=run, name="nerda-click-publish", daemon=True).start()
 
     def publish(self) -> None:
+        with self._publish_lock:
+            self._publish()
+
+    def _publish(self) -> None:
         """only_live build so the layer picks up the new parquet; skipped while a refresh is building."""
         from .. import build
         for _ in range(120):
@@ -245,7 +296,6 @@ class Sweeper:
 
     def cycle(self, idx: dict) -> None:
         targets = sweep_targets(idx)
-        latest = load_latest(self.path)
         t0 = last_save = time.monotonic()
         new: dict[str, dict] = {}
         feeders = errors = reqs = 0
@@ -264,19 +314,17 @@ class Sweeper:
                         continue
                     auth_fail = 0
                     if res:
-                        i_max, t, nf = res
-                        new[nrn] = {"i_max": round(i_max, 1), "t": t, "nf": nf,
-                                    "fetched": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
-                        feeders += nf
+                        new[nrn] = latest_row(res)
+                        feeders += res[2]
                 if self.st.stop.is_set():
                     return
                 if time.monotonic() - last_save > SAVE_EVERY_S and new:
-                    latest = save_latest(self.path, latest, new)
+                    save_latest(self.path, new)
                     new = {}
                     last_save = time.monotonic()
                     self.publish()
         if new:
-            latest = save_latest(self.path, latest, new)
+            save_latest(self.path, new)
         dt = time.monotonic() - t0
         log.info("nerda sweep: cycle done in %.1f min: %d sites, %d requests (%.2f req/s), %d feeders with data, "
                  "%d site errors", dt / 60, len(targets), reqs, reqs / max(dt, 1), feeders, errors)
@@ -328,4 +376,7 @@ def install(app: Any, st: Any) -> None:
         return res
 
     if st.scheduler:
-        threading.Thread(target=Sweeper(st).run, name="nerda-sweep", daemon=True).start()
+        global on_point
+        sweeper = Sweeper(st)
+        on_point = sweeper.point
+        threading.Thread(target=sweeper.run, name="nerda-sweep", daemon=True).start()

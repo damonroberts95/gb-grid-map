@@ -25,6 +25,8 @@ hiddenimports += ["h11", "yaml", "dotenv", "rapidfuzz", "openpyxl", "httpx"]
 
 # our package data (sources.yaml, sources.d/*.yaml) next to the gridmap modules
 datas += [(str(SRC / "gridmap" / "sources.yaml"), "gridmap"), (str(SRC / "gridmap" / "sources.d"), "gridmap/sources.d")]
+# cited facts + report metrics (gridmap/report): YAML registries, also shipped by the updater
+datas += [(str(SRC / "gridmap" / d), f"gridmap/{d}") for d in ("facts.d", "metrics.d")]
 # built web app (npm run build)
 datas += [(str(ROOT / "web" / "dist"), "web/dist")]
 # native tools (copied from /opt/homebrew/bin by build_app.sh; only system libraries)

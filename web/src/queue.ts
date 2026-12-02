@@ -22,14 +22,17 @@ async function main() {
     h('p', { class: 'sub' }, 'Pick a level to see each GSP or BSP with everything queued below it.'),
     body)
 
+  let seq = 0  // quick chip clicks: only the newest response may draw
   async function load() {
+    const mine = ++seq
     let q: Queue
     try {
       q = await getJson<Queue>(`/api/queue?limit=100${op ? `&op=${encodeURIComponent(op)}` : ''}${level ? `&level=${level}` : ''}`)
     } catch (e) {
-      body.replaceChildren(h('p', { class: 'err' }, String(e)))
+      if (mine === seq) body.replaceChildren(h('p', { class: 'err' }, String(e)))
       return
     }
+    if (mine !== seq) return
     const max = Math.max(1, ...q.sites.map((s) => s.total_queued_mw))
     const go = () => {
       const p = new URLSearchParams()

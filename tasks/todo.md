@@ -210,3 +210,42 @@ legend). Mean share on lines, 30 random LV per DNO: NPG 55%, SSEN 52%, ENW 43%, 
 - [ ] Irish place names / Eircodes in search (OS Open Names is GB only)
 - [ ] ESB LV headroom (kVA) is in native_ids only; the LV panel table hides objects
 - Not available: ESB MV line routes, machine-readable queue (PDF only), LV monitoring
+
+## 2026-12-01: Report API, cited facts, LV monitoring stats
+User away for questions; took recommended defaults: SELECT-only SQL endpoint, markdown reports in docs/reports,
+GB + NI + ROI scope, LV monitor EVIDENCE kept in code but updated from verified facts (not migrated to YAML).
+- [x] facts.d (ofgem, uregni, dno, lct, ltds): 80 facts. Every URL 200; quoted number on cited page 64/64 PDFs,
+      16/16 HTML/xlsx. Research by 4 subagents; key monitor counts re-checked by hand
+- [x] report/views.py: v_substation, v_lv (kVA/util bands, mount, monitored), v_queue, v_source; lv_attr table
+- [x] metrics.d/lv.yaml: 14 metrics. ~30 ms each on full data; views build 1.5 s once per data version
+- [x] /api/report/{facts,metrics,catalog,query,markdown}; CLI `python -m gridmap.report` (server or read-only DB)
+- [x] Stats page: "LV monitoring context": open-data table per operator + published figures by topic, linked
+- [x] lv_monitor_estimate: UKPN 9,688 (Mar 2026), NGED 8,571, ENW 6,386 + 35% plan
+- [x] docs/api.md, AI_GOTCHAS, docs/reports/lv_monitoring_key_figures.md, gbgrid.spec ships facts.d + metrics.d
+Review: 308 tests pass, ruff clean on new code, vite build ok, Stats page checked in browser (no console errors).
+Open: SPEN figures unverifiable (403 to scripts). Ofgem UKPN 11,768 looks like a copy of SPEN's figure.
+Not done: per-DNO LCT counts (official stats are by region, not licence area).
+
+## Review 2026-12-02: NeRDA speed, SPEN crash, bug sweep
+- [x] NeRDA panel: table vanished when readings arrived (generic `p.small` selector). Fixed with `p.lv-loading`.
+- [x] NeRDA click: parallel burst reads (~2-6 s, was 30-50 s). Sweep 6 req/s (~36 min a cycle, was 126). A click
+      updates the map point. Older readings never replace newer ones.
+- [x] Installed app refresh failing since 2026-12-01 (SPEN nameless heatmap rows plus repeated ECR ids). Fixed and
+      verified end to end on a copy of app data.
+- [x] Sweep: atomic adapter writes, load rollback, match/load retry, build lock, updater re-download loop,
+      stats cache staleness, places load lock, outages cache race, NGED O(n^2) stat, 6 frontend race/UX fixes.
+- [x] Done 2026-12-02 with before/after diff (see below). Was deferred (changes match results): ENW number→site map ignores kind (BSP vs
+      PRIMARY share numbers); coordinate-less assets union with every same-name namesake; site headline mixes
+      headroom columns from different rows; fuzzy queue matching re-normalises candidates per call.
+- [ ] Deferred: NPG/SSEN repeated queue ids would fail the adapter (now safe: old data kept, retried); UKPN null-key
+      queue ids depend on row position; lv_monitored.monitored() runs up to 3x per refresh; /api/live/national
+      uncached; detail.ts fault headroom computed two ways; generic `.stats` anchors in detail.ts.
+
+### Matching fixes, before/after on app data (2026-12-02)
+- Capacity values: unchanged except up to 39 tied sites (e.g. Clubmoor T1/T2), which were a random pick per run.
+- 827 sites now list every dataset behind their headline (was the first row's source only).
+- 11 ENW primaries now point to their BSP (were linked to a same-number Primary). GSP-group order kept.
+- Knutsford: Cheshire BSP and Chester primary (38 km apart) no longer merged.
+- Site ids stable across runs (were changing with PYTHONHASHSEED). One-off: 13 ids renamed, so saved links to those
+  sites break once; 92 queue projects follow the renamed ids.
+- Matching 2.9 s (was ~12 s): fuzzy-name core cached.

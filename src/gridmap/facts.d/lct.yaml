@@ -1,0 +1,231 @@
+# Cited facts: LV load drivers (smart meters, heat pumps, EVs, solar). Official statistics. Schema: gridmap/report/facts.py.
+# Update: replace value/period/as_of/url/quote with each new release. Keep the id.
+
+- id: desnz.smart_meters.total.gb
+  topic: smart_meters
+  metric: Smart and advanced meters
+  operator: GB
+  value: 42000000
+  unit: count
+  period: 2026 Q3
+  as_of: "2026-11-26"
+  source: "DESNZ Smart meters in Great Britain, quarterly update September 2026"
+  publisher: DESNZ
+  url: https://www.gov.uk/government/statistics/smart-meters-in-great-britain-quarterly-update-september-2026/smart-meters-in-great-britain-quarterly-update-september-2026-statistical-bulletin
+  quote: "At the end of September 2026 there were 42.0 million smart and advanced meters in homes and small businesses"
+
+- id: desnz.smart_meters.share_all_meters.gb
+  topic: smart_meters
+  metric: Share of meters that are smart
+  operator: GB
+  value: 73
+  unit: pct
+  period: 2026 Q3
+  as_of: "2026-11-26"
+  source: "DESNZ Smart meters in Great Britain, quarterly update September 2026"
+  publisher: DESNZ
+  url: https://www.gov.uk/government/statistics/smart-meters-in-great-britain-quarterly-update-september-2026/smart-meters-in-great-britain-quarterly-update-september-2026-statistical-bulletin
+  quote: "making up 73% of all meters, as shown in Figure 1."
+
+- id: desnz.smart_meters.smart_mode_share.gb
+  topic: smart_meters
+  metric: Smart meters in smart mode
+  operator: GB
+  value: 93
+  unit: pct
+  period: 2026 Q3
+  as_of: "2026-11-26"
+  source: "DESNZ Smart meters in Great Britain, quarterly update September 2026"
+  publisher: DESNZ
+  url: https://www.gov.uk/government/statistics/smart-meters-in-great-britain-quarterly-update-september-2026/smart-meters-in-great-britain-quarterly-update-september-2026-statistical-bulletin
+  quote: "Of the 40.7 million smart meters, 93% were operating in smart mode."
+
+- id: desnz.smart_meters.domestic_elec_smart_mode.gb
+  topic: smart_meters
+  metric: Domestic electricity meters in smart mode
+  operator: GB
+  value: 21497378
+  unit: count
+  period: 2026 Q3
+  as_of: "2026-11-26"
+  source: "DESNZ smart meter statistics tables Q3 2026 (large suppliers)"
+  publisher: DESNZ
+  url: https://assets.publishing.service.gov.uk/media/6b00744560682ffe065e3c3b/2026_Q3_Smart_Meter_Stats_Tables.xlsx
+  quote: "Sheet LargeSupplier_Operating: Q3 2026 | Domestic | Large | Electricity | Smart | Smart mode | 21497378"
+  note: Large suppliers only.
+
+- id: desnz.smart_meters.domestic_elec_nonsmart.gb
+  topic: smart_meters
+  metric: Domestic electricity meters not smart
+  operator: GB
+  value: 7098333
+  unit: count
+  period: 2026 Q3
+  as_of: "2026-11-26"
+  source: "DESNZ smart meter statistics tables Q3 2026 (large suppliers)"
+  publisher: DESNZ
+  url: https://assets.publishing.service.gov.uk/media/6b00744560682ffe065e3c3b/2026_Q3_Smart_Meter_Stats_Tables.xlsx
+  quote: "Sheet LargeSupplier_Operating: Q3 2026 | Domestic | Large | Electricity | Non-smart | 7098333"
+  note: Large suppliers only. Another 1,048,145 smart meters run in traditional mode.
+
+- id: desnz.heat_pumps.installs_2024.uk
+  topic: lct
+  metric: Heat pump installs, 2024
+  operator: UK
+  value: 48857
+  unit: count
+  period: "2024"
+  as_of: "2026-09-10"
+  source: "DESNZ Heat pump deployment statistics: June 2026"
+  publisher: DESNZ
+  url: https://www.gov.uk/government/statistics/heat-pump-deployment-statistics-june-2026/heat-pump-deployment-statistics-june-2026-summary
+  quote: "2025 volumes are a 9% increase on the previous year (2024; 48,857)"
+  note: MCS-certified retrofits only. Excludes new builds.
+
+- id: desnz.heat_pumps.installs_2026h1.uk
+  topic: lct
+  metric: Heat pump installs, 2026 H1
+  operator: UK
+  value: 20895
+  unit: count
+  period: 2026 H1
+  as_of: "2026-09-10"
+  source: "DESNZ Heat pump deployment statistics: June 2026"
+  publisher: DESNZ
+  url: https://www.gov.uk/government/statistics/heat-pump-deployment-statistics-june-2026/heat-pump-deployment-statistics-june-2026-summary
+  quote: "the number of installations in the current year so far (2026 up to the end of Q2; 20,895)"
+  note: MCS-certified retrofits only.
+
+- id: desnz.bus.redemptions_paid.ew
+  topic: lct
+  metric: Boiler Upgrade Scheme grants paid
+  operator: EW
+  value: 101742
+  unit: count
+  period: May 2022 to Oct 2026
+  as_of: "2026-11-26"
+  source: "DESNZ Boiler Upgrade Scheme statistics: October 2026"
+  publisher: DESNZ
+  url: https://assets.publishing.service.gov.uk/media/6b05a2c4f3003ae7fcc035e8/Boiler_Upgrade_Scheme_BUS_Statistics_October_2026.xlsx
+  quote: "bringing the total number of redemptions paid through the scheme to 101,742."
+
+- id: dft.ev.zero_emission_cars.uk
+  topic: lct
+  metric: Zero emission cars licensed
+  operator: UK
+  value: 2017000
+  unit: count
+  period: end June 2026
+  as_of: "2026-09-23"
+  source: "DfT Vehicle licensing statistics: April to June 2026"
+  publisher: DfT
+  url: https://www.gov.uk/government/statistics/vehicle-licensing-statistics-april-to-june-2026/vehicle-licensing-statistics-april-to-june-2026
+  quote: "2,017,000 licensed zero emission cars, an increase of 34.0%"
+
+- id: dft.evci.public_chargers.uk
+  topic: lct
+  metric: Public EV chargers
+  operator: UK
+  value: 124738
+  unit: count
+  period: 1 Oct 2026
+  as_of: "2026-11-25"
+  source: "DfT Public EV charging infrastructure statistics: 1 October 2026"
+  publisher: DfT
+  url: https://www.gov.uk/government/statistics/electric-vehicle-charging-infrastructure-statistics-1-october-2026/public-electric-vehicle-charging-infrastructure-statistics-1-july-2026
+  quote: "124,738 public EV chargers"
+
+- id: dft.evci.rapid_chargers.uk
+  topic: lct
+  metric: Public chargers 50 kW+
+  operator: UK
+  value: 29772
+  unit: count
+  period: 1 Oct 2026
+  as_of: "2026-11-25"
+  source: "DfT Public EV charging infrastructure statistics: 1 October 2026"
+  publisher: DfT
+  url: https://www.gov.uk/government/statistics/electric-vehicle-charging-infrastructure-statistics-1-october-2026/public-electric-vehicle-charging-infrastructure-statistics-1-july-2026
+  quote: "29,772 public EV chargers that were rated rapid or above (50kW+)"
+
+- id: desnz.solar.capacity.uk
+  topic: lct
+  metric: Solar PV capacity
+  operator: UK
+  value: 23.6
+  unit: GW
+  period: end Oct 2026
+  as_of: "2026-11-26"
+  source: "DESNZ Solar photovoltaics deployment, ET 6.3, Nov 2026"
+  publisher: DESNZ
+  url: https://assets.publishing.service.gov.uk/media/6b06afbedd1c746a6c9dbe61/ET_6.3_SOLAR_PV_NOV_26.xlsx
+  quote: "as of the end of October 2026 there is a total of 23.6 GW of solar capacity in the UK across 2,189,000 installations."
+
+- id: desnz.solar.domestic_installs.uk
+  topic: lct
+  metric: Domestic solar PV installs
+  operator: UK
+  value: 1802029
+  unit: count
+  period: end Oct 2026
+  as_of: "2026-11-26"
+  source: "DESNZ Solar photovoltaics deployment, ET 6.3, Table_1_by_Capacity"
+  publisher: DESNZ
+  url: https://assets.publishing.service.gov.uk/media/6b06afbedd1c746a6c9dbe61/ET_6.3_SOLAR_PV_NOV_26.xlsx
+  quote: "Table_1_by_Capacity, UK 'of which: domestic', Oct 2026 (cell GU58) = 1802029"
+
+- id: desnz.solar.under_4kw_mw.uk
+  topic: lct
+  metric: Solar PV under 4 kW
+  operator: UK
+  value: 3523.557
+  unit: MW
+  period: end Oct 2026
+  as_of: "2026-11-26"
+  source: "DESNZ Solar photovoltaics deployment, ET 6.3, Table_1_by_Capacity"
+  publisher: DESNZ
+  url: https://assets.publishing.service.gov.uk/media/6b06afbedd1c746a6c9dbe61/ET_6.3_SOLAR_PV_NOV_26.xlsx
+  quote: "Table_1_by_Capacity, cumulative capacity (MW), UK '0 to < 4 kW', Oct 2026 (cell GU23) = 3523.557"
+  note: 1,410,046 installs.
+
+- id: desnz.solar.installs_12m.uk
+  topic: lct
+  metric: Solar installs, last 12 months
+  operator: UK
+  value: 299000
+  unit: count
+  period: Nov 2025 to Oct 2026
+  as_of: "2026-11-26"
+  source: "DESNZ Solar photovoltaics deployment, ET 6.3, Nov 2026"
+  publisher: DESNZ
+  url: https://assets.publishing.service.gov.uk/media/6b06afbedd1c746a6c9dbe61/ET_6.3_SOLAR_PV_NOV_26.xlsx
+  quote: "There have been nearly 299,000 installations in the past year- the most in any 12 month period on record."
+
+- id: neso.fes2025.hp_2028_ht.gb
+  topic: lct
+  metric: Heat pumps installed by 2028 (Holistic)
+  operator: GB
+  value: 553217
+  unit: count
+  period: "2028"
+  as_of: "2025-11-21"
+  source: "NESO Future Energy Scenarios 2025, Table 13"
+  publisher: NESO
+  url: https://www.neso.energy/document/364541/download
+  page: 105
+  quote: "Heat pump uptake by 2028 553,217 537,719 537,546 365,681 242,328"
+  note: Ten Year Forecast gives 365,681.
+
+- id: neso.fes2025.solar_2030_ht.gb
+  topic: lct
+  metric: Solar capacity 2030 (Holistic)
+  operator: GB
+  value: 46.7
+  unit: GW
+  period: "2030"
+  as_of: "2025-11-21"
+  source: "NESO Future Energy Scenarios 2025, Table 26"
+  publisher: NESO
+  url: https://www.neso.energy/document/364541/download
+  page: 134
+  quote: "Total solar capacity in 2030 46.7 GW 46.8 GW 43.3 GW 36.3 GW 32.6 GW"

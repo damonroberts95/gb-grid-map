@@ -1,0 +1,43 @@
+# Cited facts: Utility Regulator (Northern Ireland), NIE Networks RP7 (2025-31). Schema: gridmap/report/facts.py.
+
+- id: uregni.rp7fd.totex.nie
+  topic: regulation
+  metric: RP7 allowed expenditure
+  operator: NIE
+  value: 2.23
+  unit: GBP_bn
+  period: 2025-31
+  as_of: "2024-10-30"
+  source: Utility Regulator RP7 Final Determination
+  publisher: Utility Regulator
+  url: https://www.uregni.gov.uk/files/uregni/documents/2024-10/RP7%20FD%20Main%20Report%20%5BFinal%5D_0.pdf
+  page: 7
+  quote: "The RP7 price control allows for £2.23 billion of expenditure"
+
+- id: uregni.lv_monitors_allowance.nie
+  topic: lv_monitoring
+  metric: LV monitors allowance
+  operator: NIE
+  value: 10.057
+  unit: GBP_m
+  period: 2023-25
+  as_of: "2023-02-22"
+  source: "Utility Regulator LV Monitors Allowance Decision (2022/23 prices)"
+  publisher: Utility Regulator
+  url: https://www.uregni.gov.uk/files/uregni/documents/2023-03/NET_E_KS_633%20LV%20Monitors%20Decision%20%5Bsigned%5D.pdf
+  page: 1
+  quote: "We have determined an additional allowed CAPEX amount (ACDR_Xt) of £10.057m (2022/23 price base)"
+
+- id: uregni.rp7fd.power_flow_monitors.nie
+  topic: lv_monitoring
+  metric: Bidirectional power flow monitors
+  operator: NIE
+  value: 670
+  unit: count
+  period: 2025-31
+  as_of: "2024-10-30"
+  source: Utility Regulator RP7 FD Annex P, Table 2.25
+  publisher: Utility Regulator
+  url: https://www.uregni.gov.uk/files/uregni/documents/2024-10/Annex%20P%20-%20Assessment%20of%20Network%20Investment%20Direct%20Allowances.pdf
+  page: 42
+  quote: "Bidirectional power flow monitors 670 1,345 901,400"

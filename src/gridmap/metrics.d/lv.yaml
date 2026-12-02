@@ -1,0 +1,110 @@
+# Metrics over this app's own data. Schema and rules: gridmap/report/metrics.py.
+# Each query returns `value` plus dimension columns. Views: v_lv, v_substation, v_queue, v_source.
+
+- id: lv.substations
+  title: LV substations held
+  topic: network_scale
+  unit: count
+  cite: v_lv
+  sql: SELECT operator, count(*) AS value FROM v_lv GROUP BY ALL ORDER BY value DESC
+
+- id: lv.monitored
+  title: LV substations in published monitor lists
+  topic: lv_monitoring
+  unit: count
+  cite: v_lv
+  note: Lower bound. Only monitors the operator publishes.
+  sql: SELECT operator, count(*) FILTER (WHERE monitored) AS value FROM v_lv GROUP BY ALL ORDER BY value DESC
+
+- id: lv.monitored_pct
+  title: Share of LV substations in published monitor lists
+  topic: lv_monitoring
+  unit: pct
+  cite: v_lv
+  sql: SELECT operator, round(100.0 * count(*) FILTER (WHERE monitored) / count(*), 1) AS value FROM v_lv GROUP BY ALL ORDER BY value DESC
+
+- id: lv.utilisation_published_pct
+  title: LV substations with published utilisation
+  topic: lv_monitoring
+  unit: pct
+  cite: v_lv
+  sql: SELECT operator, round(100.0 * count(utilisation_pct) / count(*), 1) AS value FROM v_lv GROUP BY ALL ORDER BY value DESC
+
+- id: lv.util_85_plus_pct
+  title: LV substations at 85%+ utilisation
+  topic: lv_monitoring
+  unit: pct
+  cite: v_lv
+  note: Share of substations with a published utilisation figure.
+  sql: |
+    SELECT operator, round(100.0 * count(*) FILTER (WHERE utilisation_pct >= 85) / count(utilisation_pct), 1) AS value
+    FROM v_lv GROUP BY ALL HAVING count(utilisation_pct) > 0 ORDER BY value DESC
+
+- id: lv.util_band
+  title: LV substations by utilisation band
+  topic: lv_monitoring
+  unit: count
+  cite: v_lv
+  sql: SELECT operator, util_band, count(*) AS value FROM v_lv WHERE util_band IS NOT NULL GROUP BY ALL ORDER BY 1, 2
+
+- id: lv.mount
+  title: LV substations by mount
+  topic: network_scale
+  unit: count
+  cite: v_lv
+  note: Published where available, else inferred from kVA (<=100 pole, >200 ground).
+  sql: SELECT operator, coalesce(mount, 'unknown') AS mount, count(*) AS value FROM v_lv GROUP BY ALL ORDER BY 1, 2
+
+- id: lv.ground_pct
+  title: Ground-mounted share of LV substations
+  topic: network_scale
+  unit: pct
+  cite: v_lv
+  note: Share of substations with a known mount.
+  sql: |
+    SELECT operator, round(100.0 * count(*) FILTER (WHERE mount = 'ground') / count(mount), 1) AS value
+    FROM v_lv GROUP BY ALL HAVING count(mount) > 0 ORDER BY value DESC
+
+- id: lv.kva_band
+  title: LV substations by transformer size
+  topic: network_scale
+  unit: count
+  cite: v_lv
+  sql: SELECT operator, kva_band, count(*) AS value FROM v_lv WHERE kva_band IS NOT NULL GROUP BY ALL ORDER BY 1, 2
+
+- id: lv.kva_median
+  title: Median LV transformer size
+  topic: network_scale
+  unit: kVA
+  cite: v_lv
+  sql: SELECT operator, median(transformer_kva) AS value FROM v_lv WHERE transformer_kva > 0 GROUP BY ALL ORDER BY value DESC
+
+- id: lv.customers_median
+  title: Median customers per LV substation
+  topic: network_scale
+  unit: customers
+  cite: v_lv
+  sql: SELECT operator, median(customers) AS value FROM v_lv WHERE customers > 0 GROUP BY ALL ORDER BY value DESC
+
+- id: lv.customers_total
+  title: Customers on LV substations held
+  topic: network_scale
+  unit: customers
+  cite: v_lv
+  note: Only operators that publish customers per substation.
+  sql: SELECT operator, sum(customers) AS value FROM v_lv WHERE customers > 0 GROUP BY ALL ORDER BY value DESC
+
+- id: sub.count
+  title: Substations by level
+  topic: network_scale
+  unit: count
+  cite: v_substation
+  sql: SELECT operator, level, count(*) AS value FROM v_substation GROUP BY ALL ORDER BY 1, 2
+
+- id: queue.mw
+  title: Distribution queue by status
+  topic: lct
+  unit: MW
+  cite: v_queue
+  note: Export MW, Embedded Capacity Registers. Not deduplicated against TEC.
+  sql: SELECT operator, status, round(sum(export_mw)) AS value FROM v_queue GROUP BY ALL ORDER BY 1, 2

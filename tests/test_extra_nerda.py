@@ -92,6 +92,22 @@ def test_extract_key():
 
 def test_latest_roundtrip(tmp_path):
     p = tmp_path / "d" / "nerda_latest.parquet"
-    m = srv.save_latest(p, {}, {"a": {"i_max": 1.5, "t": "2026-11-12T17:20:00Z", "nf": 2, "fetched": "x"}})
-    srv.save_latest(p, m, {"b": {"i_max": 2.0, "t": "t", "nf": 1, "fetched": "x"}})
-    assert set(srv.load_latest(p)) == {"a", "b"}
+    srv.save_latest(p, {"a": {"i_max": 1.5, "t": "2026-11-12T17:20:00Z", "nf": 2, "fetched": "x"}})
+    srv.save_latest(p, {"b": {"i_max": 2.0, "t": "t", "nf": 1, "fetched": "x"}})
+    srv.save_latest(p, {"a": {"i_max": 9.0, "t": "t2", "nf": 2, "fetched": "y"}})  # a click's newer row wins
+    got = srv.load_latest(p)
+    assert set(got) == {"a", "b"} and got["a"]["i_max"] == 9.0
+
+
+def test_site_current_matches_sweep_rule():
+    feeders = [{"i1": {"v": 10.0, "ts": "t1"}, "i2": {"v": 30.0, "ts": "t2"}, "in": {"v": 99.0, "ts": "t2"}},
+               {"i1_max": {"v": 40.0, "ts": "t3"}}, {}]
+    assert srv.site_current(feeders) == (40.0, "t3", 2)  # neutral ignored, empty feeder not counted
+    assert srv.site_current([{}]) is None
+
+
+def test_click_never_replaces_newer_sweep_row(tmp_path):
+    p = tmp_path / "nerda_latest.parquet"
+    srv.save_latest(p, {"a": {"i_max": 50.0, "t": "2026-12-02T10:20:00Z", "nf": 3, "fetched": "x"}})
+    srv.save_latest(p, {"a": {"i_max": 10.0, "t": "2026-12-02T10:10:00Z", "nf": 3, "fetched": "y"}})
+    assert srv.load_latest(p)["a"]["i_max"] == 50.0

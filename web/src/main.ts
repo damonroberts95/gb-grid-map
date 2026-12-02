@@ -84,9 +84,18 @@ function openSiteById(siteId: string, fly: boolean) {
   void showSite(siteId)
 }
 
+// a searched site opens when the fly-to ends, unless the user clicks something else first
+let pendingSite: string | null = null
+map.on('click', () => { pendingSite = null })
+
 function onSearch(hit: SearchHit) {
+  pendingSite = null
   if (hit.type === 'site') {
-    map.once('idle', () => openSiteById(hit.id, false))
+    pendingSite = hit.id
+    map.once('idle', () => {
+      if (pendingSite === hit.id) openSiteById(hit.id, false)
+      pendingSite = null
+    })
   } else {
     void showLv(hit.id, { op: hit.op })
   }
@@ -156,7 +165,7 @@ map.on('load', async () => {
     const vis = (id: string) => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
     const xl = extraLayerIds().filter((id) => !id.includes('_hl') && vis(id))
     const hits = map.queryRenderedFeatures(e.point, { layers: ['sites', 'lv', 'outages', ...xl].filter((id) => vis(id)) })
-    const site = hits.find((f) => f.layer.id === 'sites')
+    const site = pickSite(hits.filter((f) => f.layer.id === 'sites'), e.point)
     const lv = hits.find((f) => f.layer.id === 'lv')
     const out = hits.find((f) => f.layer.id === 'outages')
     // thin lines are hard to hit: look a few pixels around the click for them
@@ -213,6 +222,24 @@ initUpdates()
 void nudgeKeys()
 void refreshNational()
 setInterval(refreshNational, 60_000)
+
+/** The substation the click meant: nearest icon centre, not the first one the map lists (that picked a primary
+ * under a NESO ring). Same spot (NESO ring around a DNO GSP): the centre picks the DNO, the ring edge picks NESO. */
+function pickSite(hits: MapGeoJSONFeature[], at: { x: number; y: number }): MapGeoJSONFeature | undefined {
+  const dist = (f: MapGeoJSONFeature) => {
+    if (f.geometry.type !== 'Point') return Infinity
+    const p = map.project(f.geometry.coordinates as [number, number])
+    return Math.hypot(p.x - at.x, p.y - at.y)
+  }
+  const ranked = hits.map((f) => ({ f, d: dist(f) })).sort((a, b) => a.d - b.d)
+  const best = ranked[0]
+  if (!best) return undefined
+  const twins = ranked.filter((r) => r.d - best.d < 1.5)
+  if (twins.length < 2) return best.f
+  const neso = twins.find((r) => r.f.properties.op === 'NESO')
+  const dno = twins.find((r) => r.f.properties.op !== 'NESO')
+  return best.d > 6 ? (neso ?? best).f : (dno ?? best).f
+}
 
 function outagePopup(f: MapGeoJSONFeature) {
   const p = f.properties

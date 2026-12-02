@@ -4,7 +4,7 @@ Auth is a GET with a JSON body {"username", "apiKey"} (no auth header), so the g
 the static snapshot is fetched here (`fetch_static`, called weekly by the server's NeRDA thread, or by hand with
 `uv run python -I -m gridmap.extra.nerda_client --fetch-static`). Never log or print the credentials.
 
-Also: polite rate limiting (<= NERDA_RPS, default 2 req/s, shared by all threads), retries, a compact index of the
+Also: polite rate limiting (<= NERDA_RPS, default 6 req/s, shared by all threads), retries, a compact index of the
 133 MB static file, the ApiNerdaAfter parser, and API-key rotation (`--rotate`, key lasts 90 days).
 """
 
@@ -75,8 +75,20 @@ _limiter: RateLimiter | None = None
 def limiter() -> RateLimiter:
     global _limiter
     if _limiter is None:
-        _limiter = RateLimiter(float(os.environ.get("NERDA_RPS", "2")))
+        _limiter = RateLimiter(float(os.environ.get("NERDA_RPS", "6")))
     return _limiter
+
+
+_burst: RateLimiter | None = None
+
+
+def burst_limiter() -> RateLimiter:
+    """Budget for on-demand reads (a person opened a panel): a short parallel burst so the panel fills in one round
+    trip. The sweep pauses meanwhile, so load between clicks stays at NERDA_RPS."""
+    global _burst
+    if _burst is None:
+        _burst = RateLimiter(float(os.environ.get("NERDA_BURST_RPS", "20")))
+    return _burst
 
 
 class NerdaError(Exception):
@@ -84,13 +96,13 @@ class NerdaError(Exception):
 
 
 def _request(method: str, endpoint: str, params: dict | None = None, *, retries: int = 3, timeout: float = 60,
-             backoff: float = 1.0) -> httpx.Response:
+             backoff: float = 1.0, burst: bool = False) -> httpx.Response:
     creds = credentials()
     if creds is None:
         raise NerdaError("NERDA_USERNAME / NERDA_API_KEY not set")
     last: Exception | None = None
     for attempt in range(retries + 1):
-        limiter().wait()
+        (burst_limiter() if burst else limiter()).wait()
         try:
             r = httpx.request(method, BASE + endpoint, params=params, content=json.dumps(creds),
                               headers={"Content-Type": "application/json", "User-Agent": UA}, timeout=timeout)
@@ -109,8 +121,8 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
-def get_after(measurement: str, after: datetime) -> dict:
-    return _request("GET", "ApiNerdaAfter", {"measurement": measurement, "after": iso(after)}).json()
+def get_after(measurement: str, after: datetime, burst: bool = False) -> dict:
+    return _request("GET", "ApiNerdaAfter", {"measurement": measurement, "after": iso(after)}, burst=burst).json()
 
 
 # ---- parsing -------------------------------------------------------------------------------------------------
@@ -132,7 +144,11 @@ def parse_after(doc: dict) -> dict[str, dict]:
 def latest_value(doc: dict, prefer_max: bool = True) -> tuple[float, str] | None:
     """One representative reading from a reply: the largest latest value across the phase channels
     (i1/i2/i3 and their _max), neutral 'in' excluded for currents; for other measurements any channel."""
-    ch = parse_after(doc)
+    return latest_from_channels(parse_after(doc), prefer_max)
+
+
+def latest_from_channels(ch: dict[str, dict], prefer_max: bool = True) -> tuple[float, str] | None:
+    """latest_value on already-parsed channels (on-demand reads reuse them to update the map point)."""
     phase = {k: v for k, v in ch.items() if re.fullmatch(r"i[123](_max)?", k)} or {
         k: v for k, v in ch.items() if not k.startswith("in")} or ch
     if not phase:
@@ -272,13 +288,29 @@ def index_path() -> Path:
     return DATA_DIR / "derived" / "nerda_index.json"
 
 
+_index_mem: tuple[tuple, dict] | None = None
+_index_lock = threading.Lock()
+
+
 def load_index() -> dict | None:
     """Compact index of the newest static snapshot ({"snapshot", "sites": [...]}), rebuilt when the snapshot changes.
-    The 133 MB file is parsed once per snapshot (~1 GB transient), never per request."""
+    The 133 MB file is parsed once per snapshot (~1 GB transient), never per request. The 17 MB index is kept in
+    memory, keyed on snapshot + index mtime, so clicks and sweep cycles don't re-parse it. Treat it as read-only."""
+    global _index_mem
     s = latest_static()
     if s is None:
         return None
-    p = index_path()
+    with _index_lock:
+        p = index_path()
+        key = (s.parent.name, p.stat().st_mtime_ns if p.exists() else None)
+        if _index_mem and _index_mem[0] == key:
+            return _index_mem[1]
+        idx = _load_index_file(s, p)
+        _index_mem = ((s.parent.name, p.stat().st_mtime_ns), idx)
+        return idx
+
+
+def _load_index_file(s: Path, p: Path) -> dict:
     if p.exists():
         try:
             idx = json.loads(p.read_text())

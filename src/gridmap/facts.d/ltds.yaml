@@ -1,0 +1,58 @@
+# Cited facts: Long Term Development Statement (LTDS) scope. Why LTDS says nothing about LV.
+
+- id: ofgem.ltds_form2024.detail_top_kv
+  topic: ltds
+  metric: LTDS detailed data, top voltage
+  operator: GB
+  value: 132
+  unit: kV
+  period: from 2024
+  as_of: "2024-04-30"
+  source: Ofgem Form of Long Term Development Statement, 30 Apr 2024
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2024-04/Form%20of%20Long%20Term%20Development%20Statement%20300424.pdf
+  page: 9
+  quote: "This section contains details of the 132kV networks (EHV in Scotland) to the lower voltage busbars of primary substations"
+  note: Detail stops at primary substation busbars. No secondary or LV data.
+
+- id: ofgem.ltds_form2024.summary_only_kv
+  topic: ltds
+  metric: LTDS summary only at or below
+  operator: GB
+  value: 20
+  unit: kV
+  period: from 2024
+  as_of: "2024-04-30"
+  source: Ofgem Form of Long Term Development Statement, 30 Apr 2024
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2024-04/Form%20of%20Long%20Term%20Development%20Statement%20300424.pdf
+  page: 7
+  quote: "High level summary of the structure of and design policies applied to the lower voltage networks (20kV and below)"
+
+- id: ofgem.ltds_form2024.updates_per_year
+  topic: ltds
+  metric: LTDS publications per year
+  operator: GB
+  value: 2
+  unit: count
+  period: by 31 May and 30 Nov
+  as_of: "2024-04-30"
+  source: Ofgem Form of Long Term Development Statement, 30 Apr 2024
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2024-04/Form%20of%20Long%20Term%20Development%20Statement%20300424.pdf
+  page: 28
+  quote: "refreshed and published on a bi-annual basis, on or before the 31st of May and the 30th of November annually."
+
+- id: nged.ltds_page.lowest_kv
+  topic: ltds
+  metric: NGED LTDS lowest system voltage
+  operator: NGED
+  value: 33
+  unit: kV
+  period: current
+  as_of: "2026-12-01"
+  source: NGED Long Term Development Statement page
+  publisher: NGED
+  url: https://commercial.nationalgrid.co.uk/our-network/long-term-development
+  quote: "data on the 11kV and low voltage systems has not been included in the statement."
+  note: Page undated. as_of is the access date.

@@ -16,9 +16,15 @@ def test_published_list_raises_confirmed_and_floor():
     assert r["confirmed"] == 19515 and r["estimate"] == 19515
 
 
-def test_pct_uses_our_site_count_and_no_plan_holds():
-    r = lme.estimate("ENW", published=2444, lv_sites=34734, today=date(2026, 11, 27))
-    assert r["confirmed"] == round(0.25 * 34734) and r["estimate"] == r["confirmed"] and not r["has_plan"]
+def test_pct_uses_our_site_count():
+    r = lme.estimate("UKPN", published=0, lv_sites=100000, today=date(2024, 3, 31))
+    assert any("14% x 100,000" in s for s in r["steps"])
+
+
+def test_latest_point_wins_and_total_plan_projects():
+    r = lme.estimate("ENW", published=2444, lv_sites=34734, today=date(2027, 3, 31))
+    # 6,386 on 2026-03-31 -> 11,599 on 2028-03-31: half way after a year
+    assert r["confirmed"] == 6386 and abs(r["estimate"] - (6386 + (11599 - 6386) * 0.5)) < 20
 
 
 def test_assumed_points_are_not_confirmed_and_ended_plan_is_met():
@@ -28,8 +34,13 @@ def test_assumed_points_are_not_confirmed_and_ended_plan_is_met():
 
 
 def test_unknown_operator_falls_back_to_published():
-    r = lme.estimate("NGED", published=299, lv_sites=195078, today=date(2026, 11, 27))
+    r = lme.estimate("XYZ", published=299, lv_sites=195078, today=date(2026, 11, 27))
     assert r["confirmed"] == r["estimate"] == 299 and r["sources"] == []
+
+
+def test_point_without_plan_holds():
+    r = lme.estimate("NGED", published=299, lv_sites=195078, today=date(2026, 11, 27))
+    assert r["confirmed"] == r["estimate"] == 8571 and not r["has_plan"]
 
 
 def test_coverage_hidden_when_site_list_incomplete():

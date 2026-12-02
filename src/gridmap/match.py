@@ -13,6 +13,7 @@ Outputs
 
 from __future__ import annotations
 
+import functools
 import math
 import re
 from collections import defaultdict
@@ -66,13 +67,19 @@ _GENERIC = re.compile(r"\b(st|street|rd|road|ln|lane|ave|avenue|pl|place|way|nor
                       r"upper|lower|new|old|park|green|hill|local|town|the|of|and|[a-z])\b")
 
 
+@functools.lru_cache(maxsize=200_000)
+def _core(name: str) -> tuple[str, int]:
+    """(name without generic words, word count). Cached: fuzzy matching calls this for every candidate name."""
+    w = _GENERIC.sub(" ", name).split()
+    return " ".join(w), len(w)
+
+
 def similar(a: str, b: str) -> int:
     """Name similarity ignoring generic street/direction words, so 'Victoria St' != 'Cannon St'."""
-    a2, b2 = _GENERIC.sub(" ", a).split(), _GENERIC.sub(" ", b).split()
-    if not a2 or not b2:
+    (a2, na), (b2, nb) = _core(a), _core(b)
+    if not na or not nb:
         return 0
-    return int(fuzz.token_sort_ratio(" ".join(a2), " ".join(b2)) if len(a2) == len(b2)
-               else max(fuzz.partial_ratio(" ".join(a2), " ".join(b2)) - 10, 0))
+    return int(fuzz.token_sort_ratio(a2, b2) if na == nb else max(fuzz.partial_ratio(a2, b2) - 10, 0))
 
 
 def km(a_lat, a_lon, b_lat, b_lon) -> float:
@@ -125,7 +132,7 @@ def _enw_names(queue: pl.DataFrame, site_names: pl.DataFrame | None = None,
     if not queue.is_empty():
         q = queue.filter(pl.col("operator") == "ENW")
         for col in ("primary_name", "bsp_name", "gsp_name", "connection_point"):
-            for v in q[col].drop_nulls().unique().to_list():
+            for v in q[col].drop_nulls().unique(maintain_order=True).to_list():
                 m = re.match(r"^(.*?)\s*\((\d{6})\)\s*$", v)
                 if m and m.group(1).strip():
                     out.setdefault(m.group(2), m.group(1).strip().title())
@@ -171,12 +178,20 @@ def cluster_sites(asset: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
         if r["lat"] is not None:
             grid[(r["operator"], int(r["lat"] * 100), int(r["lon"] * 60))].append(r["i"])  # ~1.1 km cells
 
-    # 1) same operator + same normalised name, close together (or either lacks coords)
+    # 1) same operator + same normalised name, close together. A row without coords joins only when the named
+    #    rows with coords are all in one place: with namesakes far apart (SPEN Knutsford, 38 km) it can't tell which
+    #    one it is, and joining would chain the namesakes into one site.
     for idx in by_op_name.values():
+        placed = [rows[i] for i in idx if rows[i]["lat"] is not None]
+        one_place = all(km(p["lat"], p["lon"], q["lat"], q["lon"]) <= SAME_NAME_KM
+                        for k, p in enumerate(placed) for q in placed[k + 1:])
         for x in range(len(idx)):
             for y in range(x + 1, len(idx)):
                 p, q = rows[idx[x]], rows[idx[y]]
-                if p["lat"] is None or q["lat"] is None or km(p["lat"], p["lon"], q["lat"], q["lon"]) <= SAME_NAME_KM:
+                if p["lat"] is None or q["lat"] is None:
+                    if one_place:
+                        dsu.union(idx[x], idx[y])
+                elif km(p["lat"], p["lon"], q["lat"], q["lon"]) <= SAME_NAME_KM:
                     dsu.union(idx[x], idx[y])
 
     # 2) same operator, very close, similar names (e.g. "X Grid" + "X Primary" on one plot)
@@ -203,7 +218,8 @@ def cluster_sites(asset: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
         op = top["operator"]
         bases = [base_name(name_norm(r["display_name"])) for r in ms if r["kind"] == top["kind"]]
         bases = [b for b in bases if b]
-        base = (max(sorted(set(bases), key=len), key=bases.count) if bases
+        # (len, name) order: plain set order changes with PYTHONHASHSEED, so ties renamed sites on every run
+        base = (max(sorted(set(bases), key=lambda b: (len(b), b)), key=bases.count) if bases
                 else top["asset_uid"].split(":", 1)[1].lower())
         used_ids[(op, base)] += 1
         sid = f"{op}:{base}" if used_ids[(op, base)] == 1 else f"{op}:{base}~{used_ids[(op, base)]}"
@@ -258,7 +274,7 @@ class NameIndex:
 
     LOOSE_MIN = 92   # global (no coordinates) fuzzy threshold for resolve_loose
 
-    def __init__(self, sites: pl.DataFrame, extra: dict[tuple[str, str], str] | None = None,
+    def __init__(self, sites: pl.DataFrame, extra: dict[tuple[str, str], list[dict]] | None = None,
                  alias: dict[str, str] | None = None):
         self.by: dict[tuple[str, str], list[dict]] = defaultdict(list)
         self.by_op: dict[str, list[tuple[str, dict]]] = defaultdict(list)
@@ -267,7 +283,9 @@ class NameIndex:
             self.by[(s["operator"], n)].append(s)
             self.by[(s["operator"], base_name(n))].append(s)
             self.by_op[s["operator"]].append((n, s))
-        self.extra = extra or {}  # (operator, key) -> site_id for id-based aliases (ENW numbers)
+        # (operator, number) -> candidate sites for id-based aliases (ENW numbers). A list: ENW reuses one number
+        # for a BSP and a Primary at the same plot (24 cases), so the caller's kinds pick between them
+        self.extra = extra or {}
         self.alias = alias or {}  # merged-away site_id (NESO GSP) -> surviving site_id
         self._loose_cache: dict[tuple, str | None] = {}
 
@@ -288,13 +306,13 @@ class NameIndex:
         """exclude: a site_id never returned (a site is not its own parent)."""
         if not text:
             return None
-        if m := re.search(r"\((\d{6})\)\s*$", text) or re.fullmatch(r"\s*(\d{6})\s*", text):
-            if (op, m.group(1)) in self.extra and self.extra[(op, m.group(1))] != exclude:
-                return self.extra[(op, m.group(1))]
-        elif re.fullmatch(r"[\d_ ]+", text) and (nums := re.findall(r"\d{6}", text)):   # '609600_609000'
-            for n in nums:
-                if (op, n) in self.extra and self.extra[(op, n)] != exclude:
-                    return self.extra[(op, n)]
+        m = re.search(r"\((\d{6})\)\s*$", text) or re.fullmatch(r"\s*(\d{6})\s*", text)
+        nums = [m.group(1)] if m else (re.findall(r"\d{6}", text) if re.fullmatch(r"[\d_ ]+", text) else [])
+        if nums:  # '... (123456)', '123456', '609600_609000' (a GSP group: the first listed number wins)
+            for strict in (True, False):  # the right kind first, then any kind (as for names)
+                for num in nums:
+                    if hit := self._pick(self.extra.get((op, num), []), kinds, near, exclude, strict):
+                        return hit
         n = name_norm(text)
         if not n:
             return None
@@ -473,7 +491,7 @@ def link_faults(fault: pl.DataFrame, asset_site: pl.DataFrame, idx: NameIndex) -
     """
     f = fault.join(asset_site, on="asset_uid", how="left").with_columns(
         pl.when(pl.col("site_id").is_not_null()).then(pl.lit("asset")).alias("link_tier"))
-    pairs = f.select("operator", "site_name").unique().to_dicts()
+    pairs = f.select("operator", "site_name").unique(maintain_order=True).to_dicts()
     strict = {(r["operator"], r["site_name"]): idx.resolve(r["operator"], r["site_name"]) for r in pairs}
     loose: dict[tuple[str, str], str | None] = {}
 
@@ -577,9 +595,12 @@ def run() -> dict[str, int]:
     alias_map = dict(site_alias.select("alias_id", "site_id").iter_rows())
 
     # id aliases: ENW 6-digit numbers (and compound '400240_400241' names) -> site
-    num = asset.filter(pl.col("operator") == "ENW").select("asset_uid", "name").join(asset_site, on="asset_uid")
-    extra = {("ENW", p): s for n, s in num.select("name", "site_id").iter_rows()
-             for p in re.findall(r"\d{6}", n or "")}
+    num = (asset.filter(pl.col("operator") == "ENW").select("asset_uid", "name").join(asset_site, on="asset_uid")
+           .join(site.select("site_id", "kind", "lat", "lon"), on="site_id"))
+    extra: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for r in num.sort("name", "site_id").unique(subset=["name", "site_id"], maintain_order=True).iter_rows(named=True):
+        for p in re.findall(r"\d{6}", r["name"] or ""):
+            extra[("ENW", p)].append({"site_id": r["site_id"], "kind": r["kind"], "lat": r["lat"], "lon": r["lon"]})
     # the index keeps the pre-merge NESO sites (name lookups) and maps them to the surviving DNO site
     idx = NameIndex(site_all, extra, alias_map)
 
@@ -611,19 +632,28 @@ def run() -> dict[str, int]:
                            ("gen_headroom_mw", "demand_headroom_mw", "demand_headroom_mva", "firm_capacity_mva")]
                           ).alias("_filled"),
     )
+    # Each figure is the first non-null in that order, so one site can take gen from one row and demand from
+    # another (831 sites, 796 across datasets, 2026-12-02). basis and source_id then list every row that supplied a
+    # figure, so the basis shown always describes the numbers shown.
+    vals = ("gen_headroom_mw", "demand_headroom_mw", "demand_headroom_mva", "firm_capacity_mva")
+
+    def supplied(col: str, sep: str) -> pl.Expr:
+        per = [pl.col(col).filter(pl.col(v).is_not_null()).first() for v in vals]
+        return (pl.concat_list(per).list.drop_nulls().list.unique(maintain_order=True).list.join(sep)
+                .replace("", None).fill_null(pl.col(col).drop_nulls().first()).alias(col))
+
     site_capacity = (
-        cap.sort(["own_kind", "as_of", "_filled", "kv_lv"], descending=[True, True, True, False], nulls_last=True)
+        # asset_uid last: join order is not stable, so ties would pick a different row each run
+        cap.sort(["own_kind", "as_of", "_filled", "kv_lv", "asset_uid"], descending=[True, True, True, False, False],
+                 nulls_last=True)
         .group_by("site_id", maintain_order=True)
         .agg(
-            pl.col("gen_headroom_mw").drop_nulls().first(),
-            pl.col("demand_headroom_mw").drop_nulls().first(),
-            pl.col("demand_headroom_mva").drop_nulls().first(),
-            pl.col("firm_capacity_mva").drop_nulls().first(),
+            *[pl.col(v).drop_nulls().first() for v in vals],
             pl.col("gen_rag_native").drop_nulls().first(),
             pl.col("demand_rag_native").drop_nulls().first(),
             pl.col("upstream_constraint").drop_nulls().first(),
-            pl.col("basis").drop_nulls().first(),
-            pl.col("source_id").first(),
+            supplied("basis", " | "),
+            supplied("source_id", ","),
             pl.col("as_of").max(),
         )
     )
@@ -679,8 +709,11 @@ def run() -> dict[str, int]:
               "queue_site": qd_main.filter(pl.col("any_site").is_not_null()).select(
                   "project_uid", pl.col("any_site").alias("site_id"))}
     for name, df in tables.items():
-        if not df.is_empty():
-            df.write_parquet(OUT / f"{name}.parquet")
+        # always write, even zero rows: skipping left last run's file, which load_derived then reloaded against
+        # today's site ids
+        tmp = OUT / f"{name}.parquet.tmp"
+        df.write_parquet(tmp)
+        tmp.replace(OUT / f"{name}.parquet")
     _report(asset, site, par, fault_linked, queue_linked, site_capacity, fault_tiers, site_alias)
     return {k: v.height for k, v in tables.items()}
 

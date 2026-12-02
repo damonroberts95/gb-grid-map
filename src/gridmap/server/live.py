@@ -304,8 +304,8 @@ def outages(raw_dir: Path) -> dict:
     if snaps.get("nie_powercheck_faults"):  # exact points and live: the postcode-sector fallback is only for when it is down
         snaps["nie_network_faults"] = None
     key = ("outages", tuple(sorted((k, str(v)) for k, v in snaps.items())))
-    if key in _cache:
-        return _cache[key]
+    if (hit := _cache.get(key)) is not None:  # one lookup: another request may clear the cache in between
+        return hit
     feats, seen = [], set()
     for sid, d in snaps.items():
         if d is None:
@@ -321,9 +321,10 @@ def outages(raw_dir: Path) -> dict:
             seen.add((r["op"], r["ref"]))
             lat, lon = r.pop("ll")
             feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": r})
+    out = {"type": "FeatureCollection", "features": feats}
     _cache.clear()
-    _cache[key] = {"type": "FeatureCollection", "features": feats}
-    return _cache[key]
+    _cache[key] = out
+    return out
 
 
 def _load(raw_dir: Path, sid: str):

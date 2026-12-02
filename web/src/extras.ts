@@ -340,16 +340,16 @@ function readTime(d: { lines: NerdaLine[]; fetched: string }): string {
   return ts ? `Readings to ${day(ts)}` : `Last 15 min, fetched ${day(d.fetched)}`
 }
 
-/** Live readings for a NeRDA substation, fetched as soon as it opens: /api/nerda/<nrn> (can take ~30 s: one
- * request per measurement). The button fetches again. */
-export function nerdaReadings(nrn: string): HTMLElement {
+/** Live readings for a NeRDA substation, fetched as soon as it opens: /api/nerda/<nrn> (one request per
+ * measurement, run in parallel: about one API round trip, ~2-6 s). The button fetches again. */
+export function nerdaReadings(nrn: string, signal?: AbortSignal): HTMLElement {
   const out = h('div', { class: 'nerda-live' })
   const btn = h('button', { type: 'button', class: 'btn' }, 'Refresh readings')
   const load = async () => {
     btn.setAttribute('disabled', '')
-    out.replaceChildren(h('p', { class: 'muted small' }, 'Fetching live readings (up to 30 s)…'))
+    out.replaceChildren(h('p', { class: 'muted small' }, 'Fetching live readings…'))
     try {
-      const r = await fetch(`/api/nerda/${encodeURIComponent(nrn)}`)
+      const r = await fetch(`/api/nerda/${encodeURIComponent(nrn)}`, { signal })
       if (!r.ok) throw new Error(String(((await r.json()) as { error?: string }).error ?? r.status))
       const d = (await r.json()) as { lines: NerdaLine[]; fetched: string }
       const cols: [string, string][] = [['LineCurrent', 'A'], ['PhaseVoltage', 'V'], ['ActivePower', 'kW'], ['ReactivePower', 'kVAr'],
@@ -362,6 +362,7 @@ export function nerdaReadings(nrn: string): HTMLElement {
             ...used.map(([k]) => h('td', {}, l.readings[k] ? fmt(l.readings[k].v, k === 'PowerFactor' ? 2 : 1, '') : '–')))))),
         h('div', { class: 'muted small' }, `${readTime(d)}. Internal use only.`))
     } catch (e) {
+      if ((e as Error).name === 'AbortError') return  // panel closed or another feature opened
       out.replaceChildren(h('p', { class: 'muted small' }, `Failed: ${(e as Error).message}`))
     }
     btn.removeAttribute('disabled')

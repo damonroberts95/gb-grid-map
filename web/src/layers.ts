@@ -6,6 +6,7 @@ import type { Manifest, PowerRoute } from './api'
 import { setExtrasSuppressed } from './extras'
 import { addShapeImages } from './shapes'
 import { type State } from './state'
+import { INK, theme } from './theme'
 
 // keep in sync with src/gridmap/extra/dno_areas.py OP_COLOURS
 export const OP_COLOURS: Record<string, string> = {
@@ -15,15 +16,21 @@ export const OP_COLOURS: Record<string, string> = {
 }
 
 // Point outlines by theme: dark rim on the light basemap, light rim on the dark one (contrast for every fill colour)
+/** Halo of the selected / hovered item. Blue reads on both basemaps; ink did not on dark (items vanished). */
+const SELECT = '#1f6feb'
+let lastState: State | null = null
+
 export const OUTLINE = { light: 'rgba(17,24,39,0.7)', dark: 'rgba(255,255,255,0.8)' }
 
 /** Re-apply theme-dependent outlines to point layers (called on load and on theme change). */
 export function applyOutlines(map: MlMap, theme: 'light' | 'dark') {
   const o = OUTLINE[theme]
-  const sel = (fallback: string) => ['case', ['boolean', ['feature-state', 'selected'], false], C.ink,
-    ['boolean', ['feature-state', 'hover'], false], C.ink, fallback]
+  const sel = (fallback: string) => ['case', ['boolean', ['feature-state', 'selected'], false], SELECT,
+    ['boolean', ['feature-state', 'hover'], false], SELECT, fallback]
   if (map.getLayer('sites')) map.setPaintProperty('sites', 'icon-halo-color', sel(o) as ExpressionSpecification)
   if (map.getLayer('lv')) map.setPaintProperty('lv', 'icon-halo-color', sel(o) as ExpressionSpecification)
+  // NESO fill follows the theme too: fixed dark ink vanished on the dark basemap
+  if (map.getLayer('sites') && lastState) map.setPaintProperty('sites', 'icon-color', siteColour(lastState))
   for (const l of map.getStyle().layers) {
     if (l.id.startsWith('x_') && l.id.endsWith('_pt') && l.type === 'circle') map.setPaintProperty(l.id, 'circle-stroke-color', o)
   }
@@ -62,16 +69,23 @@ function siteFilter(s: State): ExpressionSpecification {
   return ['all', ['in', ['get', 'op'], ['literal', ops]], ['in', ['get', 'k'], ['literal', s.kinds]]]
 }
 
-// icon-size (1 = 32 px). Types are clearly separated in size as well as shape.
+const NESO: ExpressionSpecification = ['==', ['get', 'op'], 'NESO']
+
+// icon-size (1 = 32 px). Types are clearly separated in size as well as shape. NESO (transmission) GSPs often sit
+// exactly on a DNO GSP: their hollow diamond is drawn 1.45x larger so it rings the DNO diamond instead of hiding
+// under it. ['zoom'] must stay the top-level interpolate input, so the NESO case goes inside each stop.
+const size = (gsp: number, bsp: number, pri: number): ExpressionSpecification =>
+  ['case', NESO, gsp * 1.45, ['match', ['get', 'k'], 1, gsp, 2, bsp, pri]]
 const iconSize: ExpressionSpecification = [
   'interpolate', ['linear'], ['zoom'],
-  5, ['match', ['get', 'k'], 1, 0.42, 2, 0.28, 0.15],
-  9, ['match', ['get', 'k'], 1, 0.7, 2, 0.5, 0.33],
-  13, ['match', ['get', 'k'], 1, 1.0, 2, 0.8, 0.58],
+  5, size(0.42, 0.28, 0.15),
+  9, size(0.7, 0.5, 0.33),
+  13, size(1.0, 0.8, 0.58),
 ]
 
 function siteColour(s: State): ExpressionSpecification {
-  return ['case', ['==', ['get', 'op'], 'NESO'], C.ink, colourExpr(s)]
+  lastState = s
+  return ['case', NESO, INK[theme()].text, colourExpr(s)]
 }
 
 export function addLayers(map: MlMap, s: State) {
@@ -140,15 +154,16 @@ export function addLayers(map: MlMap, s: State) {
       'icon-size': iconSize,
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
-      'symbol-sort-key': ['-', 4, ['get', 'k']],
+      // GSP over BSP over primary; NESO always on top (a fixed order, so overlaps do not swap between zooms)
+      'symbol-sort-key': ['case', NESO, 10, ['-', 4, ['get', 'k']]],
       'symbol-z-order': 'source',
     },
     paint: {
       'icon-color': siteColour(s),
       'icon-halo-color': [
         'case',
-        ['boolean', ['feature-state', 'selected'], false], C.ink,
-        ['boolean', ['feature-state', 'hover'], false], C.ink,
+        ['boolean', ['feature-state', 'selected'], false], SELECT,
+        ['boolean', ['feature-state', 'hover'], false], SELECT,
         OUTLINE.light,
       ],
       'icon-halo-width': [
@@ -228,7 +243,7 @@ function addLv(map: MlMap, url: string, s: State) {
     },
     paint: {
       'icon-color': lvUtilColour,
-      'icon-halo-color': ['case', ['boolean', ['feature-state', 'selected'], false], C.ink, OUTLINE.light],
+      'icon-halo-color': ['case', ['boolean', ['feature-state', 'selected'], false], SELECT, OUTLINE.light],
       'icon-halo-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1],
     },
   } as LayerSpecification, 'links')

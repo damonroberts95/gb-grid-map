@@ -18,3 +18,6 @@ packaging/build_info.json
 docs/BUILD_LOG.md
 docs/build-commands.md
 docs/my-inputs.md
+
+# shareable copy of API keys (Keys page import). Never commit.
+gb-grid-keys.txt

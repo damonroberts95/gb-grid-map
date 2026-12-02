@@ -1,6 +1,7 @@
 import { h } from './dom'
 import { cov, getJson, num, shell, table } from './pages'
 import { state } from './state'
+import { lvContext } from './facts'
 
 interface Row {
   operator: string; busbars: number; sites: number; coords_pct: number | null; gen_pct: number | null
@@ -124,11 +125,16 @@ async function main() {
   let s: Stats
   let L: Levels
   let M: Monitors | null = null
+  let ctx: HTMLElement[] = []
   try {
     const ops = [...state.ops, ...(state.neso ? ['NESO'] : [])].join(',')
-    M = await getJson<Monitors>('/api/stats/lv-monitors').catch(() => null)
-    ;[s, L] = await Promise.all([getJson<Stats>('/api/stats'), getJson<Levels>(
-      `/api/stats/levels?mode=${state.mode}&thr=${state.thr}&ops=${encodeURIComponent(ops)}&kinds=${state.kinds.join(',')}`)])
+    // all four at once: optional sections (monitors, LV context) fall back to empty, the core two must load
+    ;[M, ctx, s, L] = await Promise.all([
+      getJson<Monitors>('/api/stats/lv-monitors').catch(() => null),
+      lvContext().catch(() => [] as HTMLElement[]),
+      getJson<Stats>('/api/stats'),
+      getJson<Levels>(
+        `/api/stats/levels?mode=${state.mode}&thr=${state.thr}&ops=${encodeURIComponent(ops)}&kinds=${state.kinds.join(',')}`)])
   } catch (e) {
     root.replaceChildren(h('h1', {}, 'Grid data coverage'), h('p', { class: 'err' }, String(e)))
     return
@@ -138,6 +144,7 @@ async function main() {
     h('h1', {}, 'Substations on the map'),
     ...onMap(L),
     ...(M ? monitors(M) : []),
+    ...ctx,
     h('h1', { class: 'h-detail' }, 'Data detail'),
     h('p', { class: 'sub' }, `Generated ${day(s.generated_at)} UTC. Every operator, not filtered. Records are the rows each operator `
       + 'publishes: one per substation voltage. Percentages are the share of records with that figure.'),

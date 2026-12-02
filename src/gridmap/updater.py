@@ -104,7 +104,11 @@ def validate(staged: Path) -> None:
 
 def install(zip_path: Path, expect_sha256: str, sha: str) -> None:
     """Verify, unzip, validate and mark pending. Raises UpdateError and leaves nothing behind on failure."""
-    got = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+    h = hashlib.sha256()
+    with zip_path.open("rb") as f:  # streamed: the bundle can be up to MAX_ZIP
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    got = h.hexdigest()
     if got != expect_sha256.lower():
         raise UpdateError("download does not match its sha256; discarded")
     root = payload.root()
@@ -132,6 +136,7 @@ class Updater:
         self.available_sha: str | None = None
         self.last_check: str | None = None
         self.last_error: str | None = None
+        self._failed: set[str] = set()  # shas whose install failed this session: never re-download them
         self._etag: str | None = None
         self._lock = threading.Lock()
         pend = payload.pending_sha()
@@ -188,7 +193,7 @@ class Updater:
                 if sha == st["pending"] and (payload.root() / sha).is_dir():
                     self.state, self.available_sha = "ready_to_restart", sha
                     return False
-                if sha in st["bad"]:
+                if sha in st["bad"] or sha in self._failed:
                     self.state, self.available_sha = "up_to_date", None
                     self.last_error = f"update {sha[:7]} did not work on this Mac and was skipped"
                     return False
@@ -208,7 +213,11 @@ class Updater:
                                 if n > MAX_ZIP:
                                     raise UpdateError("bundle is too large")
                                 f.write(chunk)
-                    install(z, want, sha)
+                    try:
+                        install(z, want, sha)
+                    except UpdateError:
+                        self._failed.add(sha)  # else every check re-downloads and re-validates it
+                        raise
                 self.state = "ready_to_restart"
                 log.info("update staged: %s", sha[:10])
                 return True

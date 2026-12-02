@@ -490,9 +490,9 @@ def build_primary_locations(path: Path, asset: pl.DataFrame, as_of: str | None,
             hit[c[0]] = (r["_num"], r["lat"], r["lon"], r["coord_quality"])
         else:
             new_rows.append(r)
+    lat_of = dict(zip(asset["asset_uid"].to_list(), asset["lat"].to_list(), strict=True))  # one pass, not a filter per hit
     stats = {"pl_rows": df.height, "pl_matched_existing": len(hit), "pl_new": len(new_rows),
-             "pl_coords_filled": sum(1 for u, v in hit.items() if v[1] is not None and
-                                     asset.filter(pl.col("asset_uid") == u)["lat"][0] is None)}
+             "pl_coords_filled": sum(1 for u, v in hit.items() if v[1] is not None and lat_of.get(u) is None)}
     if hit:
         h = pl.DataFrame({"asset_uid": list(hit), "_pn": [v[0] for v in hit.values()],
                           "_la": [v[1] for v in hit.values()], "_lo": [v[2] for v in hit.values()],

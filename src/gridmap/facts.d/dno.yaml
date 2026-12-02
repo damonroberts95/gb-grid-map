@@ -1,0 +1,453 @@
+# Cited facts: DNO publications (DSO Performance Panel reports, visibility strategies, business plan reports).
+# Schema: gridmap/report/facts.py. Page = PDF page index. Monitor counts here also feed lv_monitor_estimate.EVIDENCE.
+
+# ---- UKPN ----
+- id: ukpn.dso2526.transformers
+  topic: network_scale
+  metric: Distribution transformers
+  operator: UKPN
+  value: 119820
+  unit: count
+  period: 2025/26
+  as_of: "2026-04"
+  source: UKPN DSO Performance Panel Report 2025/26
+  publisher: UKPN
+  url: https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2026/04/UKPN-DSO-Panel-Report-2025-26-FINAL.pdf
+  page: 5
+  quote: "Out of 119,820 transformers, the utilisation for 9,688 was determined using monitoring equipment and 110,132 using smart meter aggregation"
+
+- id: ukpn.dso2526.transformers_monitored
+  topic: lv_monitoring
+  metric: Transformers with monitor data
+  operator: UKPN
+  value: 9688
+  unit: count
+  period: 2025/26
+  as_of: "2026-04"
+  source: UKPN DSO Performance Panel Report 2025/26
+  publisher: UKPN
+  url: https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2026/04/UKPN-DSO-Panel-Report-2025-26-FINAL.pdf
+  page: 5
+  quote: "the utilisation for 9,688 was determined using monitoring equipment"
+  note: 15,124 a year earlier. Ofgem's 2025/26 panel feedback credits UKPN with 11,768 active LV monitors.
+
+- id: ukpn.dso2526.transformers_smart_meter
+  topic: lv_monitoring
+  metric: Transformers seen via smart meters
+  operator: UKPN
+  value: 110132
+  unit: count
+  period: 2025/26
+  as_of: "2026-04"
+  source: UKPN DSO Performance Panel Report 2025/26
+  publisher: UKPN
+  url: https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2026/04/UKPN-DSO-Panel-Report-2025-26-FINAL.pdf
+  page: 5
+  quote: "110,132 using smart meter aggregation and advanced analytics."
+
+- id: ukpn.dso2425.transformers_monitored
+  topic: lv_monitoring
+  metric: Transformers with monitor data
+  operator: UKPN
+  value: 15124
+  unit: count
+  period: 2024/25
+  as_of: "2025-04"
+  source: UKPN DSO Performance Panel Report 2024/25
+  publisher: UKPN
+  url: https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2025/04/UK-Power-Networks-DSO-Performance-Panel-Report-2024-25.pdf
+  page: 6
+  quote: "Out of 119,559 transformers, the utilisation for 15,124 was determined using monitoring equipment"
+
+- id: ofgem.dso2526.ukpn_active_lv_monitors
+  topic: lv_monitoring
+  metric: Active LV monitors (Ofgem panel)
+  operator: UKPN
+  value: 11768
+  unit: count
+  period: 2025/26
+  as_of: "2026-09-29"
+  source: "Ofgem DSO Incentive Report 2025/26, Appendix 4 (UKPN feedback)"
+  publisher: Ofgem
+  url: https://www.ofgem.gov.uk/sites/default/files/2026-09/DSO-incentive-report-2025-to-2026.pdf
+  page: 42
+  quote: "physical telemetry at 100% of 33kV+ sites, metering at 68% of 11kV nodes, and 11,768 active low-voltage monitors."
+  note: Same figure as SPEN's stated ED2 count. Possible Ofgem error. Not used in the estimate.
+
+- id: ukpn.dso2526.lv_subs_reinforced
+  topic: performance
+  metric: LV substations reinforced
+  operator: UKPN
+  value: 345
+  unit: count
+  period: 2025/26
+  as_of: "2026-04"
+  source: UKPN DSO Performance Panel Report 2025/26
+  publisher: UKPN
+  url: https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2026/04/UKPN-DSO-Panel-Report-2025-26-FINAL.pdf
+  page: 27
+  quote: "We reinforced 345 LV substations, future-proofing capacity requirements to 2050 and delivering an average capacity increase of 163%."
+
+- id: ukpn.dso2425.domestic_lcts
+  topic: lct
+  metric: Domestic LCTs connected in year
+  operator: UKPN
+  value: 75000
+  unit: count
+  period: 2024/25
+  as_of: "2025-04"
+  source: UKPN DSO Performance Panel Report 2024/25
+  publisher: UKPN
+  url: https://d1lf1oz5vvdb9r.cloudfront.net/app/uploads/2025/04/UK-Power-Networks-DSO-Performance-Panel-Report-2024-25.pdf
+  page: 5
+  quote: "Rapid connection of another 75,000 domestic low carbon devices such as EV charge points, heat pumps and solar panels"
+
+- id: ukpn.ar2324.customers
+  topic: network_scale
+  metric: Customers
+  operator: UKPN
+  value: 8500000
+  unit: customers
+  period: 2023/24
+  as_of: "2024"
+  source: UKPN Annual Review 2023/24
+  publisher: UKPN
+  url: https://annualreview2024.ukpowernetworks.co.uk/pdfs/pages--who-we-are.pdf
+  page: 1
+  quote: "Meeting the needs of our 8.5 million customers"
+
+# ---- SSEN ----
+- id: ssen.nvs2024.monitors
+  topic: lv_monitoring
+  metric: LV monitors installed
+  operator: SSEN
+  value: 3013
+  unit: count
+  period: Nov 2023
+  as_of: "2024-02"
+  source: SSEN Network Visibility Strategy, Feb 2024
+  publisher: SSEN
+  url: https://www.ssen.co.uk/globalassets/about-us/stakeholder-engagement/annual-engagement-plans-and-reports/ssen-network-visibility-strategy-feb-2024.pdf
+  page: 8
+  quote: "3,013 LV monitors installed so far"
+
+- id: ssen.nvs2024.ed2_target
+  topic: lv_monitoring
+  metric: ED2 substations to monitor
+  operator: SSEN
+  value: 19000
+  unit: count
+  period: 2023-28
+  as_of: "2024-02"
+  source: SSEN Network Visibility Strategy, Feb 2024
+  publisher: SSEN
+  url: https://www.ssen.co.uk/globalassets/about-us/stakeholder-engagement/annual-engagement-plans-and-reports/ssen-network-visibility-strategy-feb-2024.pdf
+  page: 9
+  quote: "we require to monitor around 19,000 secondary substations (19% of our estate)"
+  note: About 300 a month.
+
+- id: ssen.nvs2024.distribution_substations
+  topic: network_scale
+  metric: Distribution substations
+  operator: SSEN
+  value: 100000
+  unit: count
+  period: "2024"
+  as_of: "2024-02"
+  source: SSEN Network Visibility Strategy, Feb 2024
+  publisher: SSEN
+  url: https://www.ssen.co.uk/globalassets/about-us/stakeholder-engagement/annual-engagement-plans-and-reports/ssen-network-visibility-strategy-feb-2024.pdf
+  page: 17
+  quote: "the 400,000 street-level LV feeders and over 100,000 distribution substations"
+  note: Stated as "over".
+
+- id: ssen.nvs2024.lv_feeders
+  topic: network_scale
+  metric: LV feeders
+  operator: SSEN
+  value: 400000
+  unit: count
+  period: "2024"
+  as_of: "2024-02"
+  source: SSEN Network Visibility Strategy, Feb 2024
+  publisher: SSEN
+  url: https://www.ssen.co.uk/globalassets/about-us/stakeholder-engagement/annual-engagement-plans-and-reports/ssen-network-visibility-strategy-feb-2024.pdf
+  page: 17
+  quote: "projecting these down to the 400,000 street-level LV feeders"
+
+- id: ssen.nvs2024.monitor_cost_cut
+  topic: lv_monitoring
+  metric: LV monitor cost reduction
+  operator: SSEN
+  value: 75
+  unit: pct
+  period: Low-Cost LV Monitoring project
+  as_of: "2024-02"
+  source: SSEN Network Visibility Strategy, Feb 2024
+  publisher: SSEN
+  url: https://www.ssen.co.uk/globalassets/about-us/stakeholder-engagement/annual-engagement-plans-and-reports/ssen-network-visibility-strategy-feb-2024.pdf
+  page: 23
+  quote: "we were able to bring the cost of monitoring down by 75% making it viable to install at scale."
+
+- id: ssen.rfpr2425.customers
+  topic: network_scale
+  metric: Customers
+  operator: SSEN
+  value: 4000000
+  unit: customers
+  period: 2024/25
+  as_of: "2025"
+  source: SSEN Distribution RFPR Commentary 2024/25
+  publisher: SSEN
+  url: https://www.ssen.co.uk/globalassets/library/financial-information/2025-ed2-rfpr/rfpr_ed2_ssen-distribution_commentary_202425.pdf
+  page: 4
+  quote: "responsible for delivering power to nearly 4 million homes and businesses"
+  note: Stated as "nearly".
+
+# ---- NGED ----
+- id: nged.dso2526.monitors
+  topic: lv_monitoring
+  metric: LV substation monitors
+  operator: NGED
+  value: 8571
+  unit: count
+  period: 2025/26
+  as_of: "2026-04-30"
+  source: NGED DSO Performance Panel Report 2025/26
+  publisher: NGED
+  url: https://dso.nationalgrid.co.uk/downloads/15145/ng-dso-performance-panel-report-2025-26.pdf
+  page: 34
+  quote: "8571 Monitors installed at LV substations"
+
+- id: nged.dso2526.secondary_visibility
+  topic: lv_monitoring
+  metric: Customers on visible secondary network
+  operator: NGED
+  value: 73.3
+  unit: pct
+  period: 2025/26
+  as_of: "2026-04-30"
+  source: NGED DSO Performance Panel Report 2025/26
+  publisher: NGED
+  url: https://dso.nationalgrid.co.uk/downloads/15145/ng-dso-performance-panel-report-2025-26.pdf
+  page: 12
+  quote: "Secondary Network visibility % of customers fed from distribution substations 70% 73.3%"
+  note: Target 70%. Includes smart meter derived visibility.
+
+- id: nged.dso2526.transformers
+  topic: network_scale
+  metric: Distribution transformers assessed
+  operator: NGED
+  value: 188840
+  unit: count
+  period: 2025/26
+  as_of: "2026-04-30"
+  source: NGED DSO Performance Panel Report 2025/26
+  publisher: NGED
+  url: https://dso.nationalgrid.co.uk/downloads/15145/ng-dso-performance-panel-report-2025-26.pdf
+  page: 27
+  quote: "Number of secondary networks assets assessed in 2025/26 188,840 distribution transformers"
+
+- id: nged.bpcr2025.customers
+  topic: network_scale
+  metric: Customers
+  operator: NGED
+  value: 8000000
+  unit: customers
+  period: 2024/25
+  as_of: "2025-10-31"
+  source: NGED Business Plan Commitments Report 2025
+  publisher: NGED
+  url: https://yourpowerfuture.nationalgrid.co.uk/downloads/42528/nged-business-plan-commitments-report-2025-design-layout-29624-stage-7.pdf
+  page: 5
+  quote: "powering more than 8 million homes and businesses across England and Wales"
+
+# ---- ENW ----
+- id: enw.dso2526.lv_substations
+  topic: network_scale
+  metric: LV substations
+  operator: ENW
+  value: 33139
+  unit: count
+  period: 2025/26
+  as_of: "2026-04-29"
+  source: SP ENW DSO Performance Panel Submission 2025/26, Table 6
+  publisher: ENW
+  url: https://www.enwl.co.uk/globalassets/future-energy/dso/dso-performance-panel-submission/sp--enw-dso-performance-panel-submission-2025-26.pdf
+  page: 15
+  quote: "33,139 LV substations - monitoring progress"
+
+- id: enw.dso2526.physically_monitored
+  topic: lv_monitoring
+  metric: LV substations physically monitored
+  operator: ENW
+  value: 6386
+  unit: count
+  period: 2025/26
+  as_of: "2026-04-29"
+  source: SP ENW DSO Performance Panel Submission 2025/26, Table 6
+  publisher: ENW
+  url: https://www.enwl.co.uk/globalassets/future-energy/dso/dso-performance-panel-submission/sp--enw-dso-performance-panel-submission-2025-26.pdf
+  page: 15
+  quote: "No. of LV substations physically monitored* 3,962 6,386 20%"
+  note: 3,962 at end of ED1. 26,753 more "virtually monitored" (smart meters).
+
+- id: enw.dso2526.customers_monitored
+  topic: lv_monitoring
+  metric: Customers on monitored LV substations
+  operator: ENW
+  value: 62
+  unit: pct
+  period: 2025/26
+  as_of: "2026-04-29"
+  source: SP ENW DSO Performance Panel Submission 2025/26
+  publisher: ENW
+  url: https://www.enwl.co.uk/globalassets/future-energy/dso/dso-performance-panel-submission/sp--enw-dso-performance-panel-submission-2025-26.pdf
+  page: 15
+  quote: "Share of customers served who are connected to physically monitored LV substations 43% 62%"
+
+- id: enw.dso2526.smart_meter_usable
+  topic: smart_meters
+  metric: Usable smart meter data
+  operator: ENW
+  value: 32
+  unit: pct
+  period: "2025"
+  as_of: "2026-04-29"
+  source: SP ENW DSO Performance Panel Submission 2025/26
+  publisher: ENW
+  url: https://www.enwl.co.uk/globalassets/future-energy/dso/dso-performance-panel-submission/sp--enw-dso-performance-panel-submission-2025-26.pdf
+  page: 15
+  quote: "Smart meter penetration was relatively high (61%, now 70%), but usable data availability was only 32%."
+  note: Smart meter consumption differed from substation measurements by 4% to 70%.
+
+- id: enw.dso2425.ed2_coverage_target
+  topic: lv_monitoring
+  metric: ED2 monitoring coverage target
+  operator: ENW
+  value: 35
+  unit: pct
+  period: by 2028
+  as_of: "2025-04-30"
+  source: ENW DSO Performance Panel Submission 2024/25
+  publisher: ENW
+  url: https://www.enwl.co.uk/globalassets/future-energy/dso/dso-performance-panel-submission/dso-performance-panel-submission-2024-25.pdf
+  page: 10
+  quote: "Our monitoring deployment profile increases from 20% to 35% over RIIO-ED2"
+
+# ---- NPG ----
+- id: npg.slc50_2025.monitors
+  topic: lv_monitoring
+  metric: LV monitors installed
+  operator: NPG
+  value: 5390
+  unit: count
+  period: Mar 2025
+  as_of: "2025-10-31"
+  source: NPG Business Plan Commitments Report 2024/25
+  publisher: NPG
+  url: https://www.northernpowergrid.com/sites/default/files/assets/SLC50%20Report%202025.pdf
+  page: 11
+  quote: "LV monitoring rollout is ahead of run rate, with 5,390 monitors installed as of March 2025."
+  note: Same page says 3,417 secondary substations have monitors (ED2 to date). Page 7 says "just under 6,000".
+
+- id: npg.slc50_2025.monitors_in_year
+  topic: lv_monitoring
+  metric: LV monitors installed in year
+  operator: NPG
+  value: 2200
+  unit: count
+  period: 2024/25
+  as_of: "2025-10-31"
+  source: NPG Business Plan Commitments Report 2024/25
+  publisher: NPG
+  url: https://www.northernpowergrid.com/sites/default/files/assets/SLC50%20Report%202025.pdf
+  page: 7
+  quote: "In 2024/25 we installed over 2,200 LV monitors, bringing the total on our LV network to just under 6,000."
+
+- id: npg.bp2328.monitor_budget
+  topic: lv_monitoring
+  metric: ED2 LV monitoring budget
+  operator: NPG
+  value: 21.1
+  unit: GBP_m
+  period: 2023-28
+  as_of: "2021-12-01"
+  source: Northern Powergrid business plan 2023-28
+  publisher: NPG
+  url: https://www.northernpowergrid.com/sites/default/files/2025-03/NPg_Our_business_plan_for_2023_28.pdf
+  page: 68
+  quote: "We will invest £21.1m over 2023-28 to install 10,000 LV monitors across our network"
+  note: About £2,110 per monitor.
+
+- id: npg.slc50_2026.customers
+  topic: network_scale
+  metric: Customers
+  operator: NPG
+  value: 3900000
+  unit: customers
+  period: 2025/26
+  as_of: "2026-10-30"
+  source: NPG Business Plan Commitments Report 2025/26
+  publisher: NPG
+  url: https://www.northernpowergrid.com/sites/default/files/assets/NPG%20SLC50%20Report%202025-2026.pdf
+  page: 4
+  quote: "Network Number of customers 3.9 million - - Total network length 99,295km"
+
+# ---- NIE / ESB ----
+- id: uregni.rp7fd.customers.nie
+  topic: network_scale
+  metric: Customers
+  operator: NIE
+  value: 922489
+  unit: customers
+  period: 2024
+  as_of: "2024-10-30"
+  source: Utility Regulator RP7 Final Determination Overview
+  publisher: Utility Regulator
+  url: https://www.uregni.gov.uk/files/uregni/documents/2024-10/RP7%20Price%20Control%20Final%20Determination%20Overview%20-%20Final.pdf
+  page: 2
+  quote: "922,489 connected customers* 846,375 domestic and 76,114 business."
+
+- id: esb.pr6.customers
+  topic: network_scale
+  metric: Customers
+  operator: ESB
+  value: 2500000
+  unit: customers
+  period: "2024"
+  as_of: "2024-07-11"
+  source: ESB Networks Investment Plan Approach for PR6
+  publisher: ESB Networks
+  url: https://www.esbnetworks.ie/docs/default-source/publications/esb-networks_investment_plan_approach_for_price_review_6_accessible-(1).pdf
+  page: 21
+  quote: "we are proud to provide this essential service to 2.5 million electricity customers in the Republic of Ireland."
+
+- id: esb.pr6.smart_meters
+  topic: smart_meters
+  metric: Smart meters installed
+  operator: ESB
+  value: 1850000
+  unit: count
+  period: to early 2025
+  as_of: "2025-04-07"
+  source: ESB Networks PR6 Business Plan Executive Summary
+  publisher: ESB Networks
+  url: https://esbnetworksprdsastd01.blob.core.windows.net/media/docs/default-source/publications/esb-networks-pr6-business-plan-executive-summary.pdf
+  page: 3
+  quote: "We have installed more than 1.85 million smart meters"
+
+- id: esb.n4nz.grid_edge_devices
+  topic: lv_monitoring
+  metric: Grid edge devices by 2030
+  operator: ESB
+  value: 30000
+  unit: count
+  period: "2030"
+  as_of: "2023-01-18"
+  source: ESB Networks Networks for Net Zero Strategy summary
+  publisher: ESB Networks
+  url: https://www.esbnetworks.ie/docs/default-source/publications/networks-for-net-zero-strategy-summary.pdf
+  page: 6
+  quote: "Electricity network by 2030 Up to 30,000 grid edge devices"
+  note: Stated as "up to".

@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import tempfile
+import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -166,7 +167,16 @@ def cleanup(public: Path, keep: set[str], now: float | None = None) -> list[str]
     return gone
 
 
+_build_lock = threading.Lock()
+
+
 def build_all(data_dir: Path | None = None, public: Path | None = None, only_live: bool = False) -> dict:
+    """One build at a time: the refresh and the NeRDA sweep/click rebuilds share tmp files and the manifest."""
+    with _build_lock:
+        return _build_all(data_dir, public, only_live)
+
+
+def _build_all(data_dir: Path | None = None, public: Path | None = None, only_live: bool = False) -> dict:
     """Rebuild changed layers, write the manifest. Returns {"changed": [layers], "manifest": {...}, "sizes": {...}}."""
     data_dir = data_dir or DATA_DIR
     derived, norm = data_dir / "derived", data_dir / "norm"

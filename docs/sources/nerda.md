@@ -26,7 +26,7 @@ Base `https://nerda-prod-apis-v2.azurewebsites.net/api/`. Auth is a **GET with a
   with GRID/NGTE = BSP, 9 sites). The first 10 digits are the SSEN smart-meter `dataset_id` prefix.
 
 ## What the code does
-- `extra/nerda_client.py`: httpx client, retries, shared rate limiter (`NERDA_RPS`, default 2 req/s), static fetch, compact
+- `extra/nerda_client.py`: httpx client, retries, shared rate limiter (`NERDA_RPS`, default 6 req/s), static fetch, compact
   index (`data/derived/nerda_index.json`, rebuilt per snapshot), parser, key rotation.
 - **Static snapshot** `data/raw/ssen_nerda_static/<ts>/static.json` + `meta.json`, 2 kept, registered as `ssen_nerda_static`
   in `sources.d/nerda.yaml` (`large: true`, so `refresh` never fetches it). Refresh trigger: the server's NeRDA sweep thread

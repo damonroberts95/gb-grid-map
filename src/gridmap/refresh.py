@@ -24,7 +24,7 @@ from .fetch import runner
 from .fetch.models import Source, load_sources
 from .fetch.store import DDL, Store
 from .normalise.__main__ import ADAPTERS
-from .normalise.common import DATA_DIR, latest_snapshot
+from .normalise.common import DATA_DIR, all_or_nothing, latest_snapshot
 from .settings import KEYS_FILE, PAYLOAD_DIR, load_keys
 
 LIVE = {"outage": "outages", "live_national": "national"}  # category -> feed name (docs/api.md events)
@@ -32,6 +32,8 @@ FAIL_RETRY = (600, 3600)  # a failing source is retried after clamp(cadence, 10 
 NORMALISE_COOLDOWN = 900  # a failing adapter is retried after 15 min
 _normalise_failed: dict[str, float] = {}
 _routes_failed = 0.0  # power-route graph build: last failure time (same cooldown)
+_match_failed = 0.0   # site matching: last failure time (same cooldown)
+_load_pending = False  # match wrote new derived files that are not in DuckDB yet (a failed load retries)
 
 StageCb = Callable[[str, str], None]
 
@@ -197,7 +199,8 @@ def refresh(*, force: bool = False, on_stage: StageCb | None = None, con: duckdb
         for op in stale:
             say("normalise", op)
             try:
-                importlib.import_module(f"gridmap.normalise.{ADAPTERS[op]}").run()
+                with all_or_nothing():
+                    importlib.import_module(f"gridmap.normalise.{ADAPTERS[op]}").run()
                 res["normalised"].append(op)
                 _normalise_failed.pop(op, None)
             except Exception as e:  # noqa: BLE001 - one adapter failing must not stop the others
@@ -212,18 +215,27 @@ def refresh(*, force: bool = False, on_stage: StageCb | None = None, con: duckdb
             except Exception as e:  # noqa: BLE001 - search is optional; never block the map
                 say("places", f"FAILED: {type(e).__name__}: {e}")
 
-        derived_missing = not (data_dir / "derived" / "site.parquet").exists()
-        chain = (bool(res["normalised"]) or derived_missing
-                 or code_newer_than(data_dir / "derived" / "site.parquet", "match.py"))
+        global _match_failed, _load_pending
+        site_pq = data_dir / "derived" / "site.parquet"
+        # norm newer than the match output also re-runs it, so a failed match retries (after a cooldown) instead of
+        # waiting for the next fetch with the map silently stale
+        norm_newer = max((_mtime(f) for f in (data_dir / "norm").glob("*/*.parquet")), default=0.0) > _mtime(site_pq)
+        chain = (bool(res["normalised"]) or not site_pq.exists() or code_newer_than(site_pq, "match.py")
+                 or (norm_newer and time.time() - _match_failed > NORMALISE_COOLDOWN))
         if chain:
             say("match", "matching sites")
-            match.run()
-        if chain or not _has_table(con, "site"):
+            try:
+                match.run()
+            except Exception:
+                _match_failed = time.time()
+                raise
+            _load_pending = True
+        if _load_pending or not _has_table(con, "site"):
             say("match", "loading DuckDB")
             with lock:
-                if res["normalised"]:
-                    load.load_all(con, data_dir / "norm")
+                load.load_all(con, data_dir / "norm")
                 load.load_derived(con, data_dir / "derived")
+            _load_pending = False
             res["loaded"] = True
         fetched_static = due and any(r for r in summary["runs"]
                                      if r["status"] == "ok" and cat[r["source"]] not in LIVE)

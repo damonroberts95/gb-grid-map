@@ -291,3 +291,48 @@ re-check before calling anything done. Add an entry (with date) whenever a new m
 
 ## SDF icons need a real distance field
 `addImage(..., { sdf: true })` with a plain on/off alpha mask has no falloff. The halo then fills the whole icon square at some sizes and flickers on zoom ("grey squares"). `web/src/shapes.ts` builds a proper signed distance field (edge at alpha 0.75, 8 px falloff).
+
+## Map colours must survive both themes
+Never use a fixed dark ink (`C.ink`) for a point fill or a selection halo: on the dark basemap the item vanishes (NESO GSPs, selected sites). Use theme-aware `INK[theme()]` (re-applied in `applyOutlines` on theme change) and the blue `SELECT` halo. Co-located symbols need a fixed `symbol-sort-key` order, or which one is on top changes with zoom. Pick the clicked site by nearest centre, not the first `queryRenderedFeatures` hit.
+
+## Report facts (2026-12-01)
+- **Every fact needs a quote checked on its cited page.** Agents' page numbers are PDF page indexes, not printed folios. Check with pypdf: the longest number in `quote` must be on `page`. 64/64 passed on 2026-12-01.
+- **Same number, two DNOs:** Ofgem's 2025/26 DSO report (p42, UKPN appendix) gives UKPN "11,768 active LV monitors", the exact figure SPEN states for its ED2 count. UKPN's own report says 9,688 monitored transformers. Treat as a likely Ofgem error; don't use it in the estimate.
+- **Monitor counts mix bases:** NPG gives 3,417 substations, 5,390 monitors and "just under 6,000" in one report. UKPN counts transformers with monitor-derived utilisation (15,124 then 9,688). Say which basis a number uses.
+- **spenergynetworks.co.uk PDFs return 403 to scripts.** SPEN figures can't be re-verified automatically.
+- **DuckDB 2 has no `.pl()`** on results. Use `pl.from_arrow(con.sql(q).to_arrow_table())`; register polars via `con.register(name, df.to_arrow())`.
+- **A view on a missing table fails at CREATE.** `report/views.ensure` creates views one by one and logs skips.
+
+- **Don't find panel placeholders with generic selectors like `p.small`.** Async blocks (NeRDA readings) add their own
+  `p.small` higher up, so `showLv` put the details table inside the readings box. The readings then wiped it. Give
+  each placeholder its own class (`p.lv-loading`). (2026-12-02)
+- **NeRDA on-demand reads run in parallel on a burst budget** (`NERDA_BURST_RPS`, default 20, 32 workers). A median
+  secondary is ~30 reads; one read takes ~2-6 s. Behind the 2 req/s sweep limiter with 4 workers, a click took 30-50 s.
+  Now ~2-6 s. Sweep default is 6 req/s (~36 min a cycle) and pauses during a click. A click writes the site's fresh
+  LV current into nerda_latest.parquet (same max-feeder rule as the sweep) and rebuilds the live layer.
+  `save_latest` re-reads the file under a lock, so a sweep never overwrites a click's newer row. (2026-12-02)
+- **SPEN republish 2026-12-01 broke every refresh for 2 days.** (a) SPD heatmap appended a nameless, column-scrambled
+  copy of each site (`Primary;SPD;[33,11];24;...`). The uid is a `+` concat, so a null `kv_lv` made it null. 402 nulls
+  collapsed into one row and `match.cluster_sites` crashed on `.split`. (b) ECR ≥1 MW repeats `unique_id` since
+  2026-11-25 (87 ids). Some are date-only revisions, some really differ. Now: `schema.conform` drops null keys with a
+  warning; `spen.dedupe_projects` collapses revisions and keeps real variants as `<uid>~2`. Polars `+` on strings
+  is null if any part is null: never build a key that way from a nullable column. (2026-12-02)
+- **The installed app logs to `~/Library/Application Support/GB Grid/logs/app.log`.** Check it first for "refresh
+  failed". Repeat failures there mean the map's non-live data has stopped updating. (2026-12-02)
+- **Pipeline safety nets (2026-12-02).** Adapters run inside `common.all_or_nothing()`: tables land together or not
+  at all, so a half-failed run keeps the old set and retries after the cooldown. `load._swap` swaps all tables in one
+  transaction with ROLLBACK; a bare BEGIN that raised used to leave the shared server connection stuck. A failed match
+  retries when norm files are newer than `derived/site.parquet`. `build_all` takes a lock because the refresh and the
+  NeRDA rebuilds share tmp files and the manifest. `match.run` always writes every derived table, even when empty.
+  `places.parquet` and `nerda_latest.parquet` are not DuckDB tables (`load.NOT_TABLES`).
+- **Frontend async rule:** each panel fetch takes the drawer's AbortSignal, and list pages that reload on chip clicks
+  use a sequence counter, so a slow old response never overwrites a newer one. (2026-12-02)
+- **Match output must be deterministic (2026-12-02).** Python set order changes with PYTHONHASHSEED, and polars
+  `unique()`/joins without `maintain_order` reorder rows. Together they renamed ~14 site ids and swapped tied
+  capacity rows (e.g. Clubmoor T1/T2) on every run. Rule: sort sets before picking, use `maintain_order=True`, and end
+  every tie-break sort with a unique key (`asset_uid`). Test: run `match.run()` under 3 PYTHONHASHSEEDs and compare.
+- **ENW numbers are shared by a BSP and a Primary.** The number alias map holds a list per number and picks by kind.
+  A GSP group `400240_400125` takes the first listed number, not the nearest. (2026-12-02)
+- **Site headline figures can come from different rows** (831 sites). `site_capacity.basis`/`source_id` list every
+  row that supplied a figure (comma-separated source ids; app.py splits them). The panel uses the site headline,
+  not its own first-asset pick, so the panel and the map agree. (2026-12-02)

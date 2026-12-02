@@ -244,6 +244,7 @@ def test_needs_key_source_retried_once_keys_file_changes():
 
 def test_live_fetches_never_trigger_rebuild_chain(tmp_path, monkeypatch):
     root = make_data(tmp_path)
+    os.utime(root / "derived" / "site.parquet")  # match output newer than norm, as after a real match run
     (root / "public").mkdir()
     (root / "public" / "manifest.json").write_text("{}")
     con = duckdb.connect(str(root / "grid.duckdb"))

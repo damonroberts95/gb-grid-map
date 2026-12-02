@@ -151,3 +151,33 @@ def test_lv_sites_unique_and_nulls():
         assert first["customers"][0] == 150  # 149 residential + 1 LV non-residential; export 'Not Applicable' ignored
     # smart-meter-only transformers (no connection row) still appear, with null customers
     assert lv["customers"].null_count() >= 1
+
+
+def test_nameless_heatmap_copies_dropped():
+    """SPD export 2026-12-01: a nameless scrambled copy per site ('Primary;SPD;[33,11];24;...')."""
+    spd = rd("heatmap_spd.csv")
+    copy = spd.head(1).with_columns(pl.lit("Primary").alias("name"), pl.lit("SPD").alias("type"),
+                                    pl.lit("24").alias("voltage"))
+    asset, _ = spen.build_asset_capacity(pl.concat([spd, copy]), rd("heatmap_spm.csv"), "2026-12-01", "2026-12-01")
+    asset = schema.conform(asset, "asset")
+    clean, _ = spen.build_asset_capacity(spd, rd("heatmap_spm.csv"), "2026-12-01", "2026-12-01")
+    assert asset.height == clean.height and asset["asset_uid"].null_count() == 0
+
+
+def test_ecr_repeated_ids_revisions_collapse_real_variants_kept():
+    q = spen.build_ecr_1mw(rd("ecr_1mw.csv"), "2026-12-01")
+    first = q.head(1)
+    revision = first.with_columns(pl.lit("2020-01-01").alias("connection_date"))
+    variant = first.with_columns(pl.lit("Wind").alias("technology"))
+    out = spen.dedupe_projects(pl.concat([q, revision, variant]))
+    schema.conform(out, "queue_project")  # unique ids
+    assert out.height == q.height + 1
+    uid = first["project_uid"][0]
+    assert out.filter(pl.col("project_uid") == uid)["connection_date"][0] == first["connection_date"][0]
+    assert out.filter(pl.col("project_uid") == f"{uid}~2").height == 1
+
+
+def test_conform_drops_null_keys():
+    asset, _ = spen.build_asset_capacity(rd("heatmap_spd.csv"), rd("heatmap_spm.csv"), "x", "x")
+    bad = pl.concat([asset, asset.head(2).with_columns(pl.lit(None, pl.Utf8).alias("asset_uid"))])
+    assert schema.conform(bad, "asset").height == asset.height
